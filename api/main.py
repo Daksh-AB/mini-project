@@ -13,6 +13,7 @@ from fastapi import FastAPI, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from fastapi import Depends
 import jwt
+from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 from database import get_connection, init_db
@@ -40,6 +41,13 @@ app = FastAPI(
     title="Human-Aware Task Allocation API",
     version="0.1.0",
     description="HTTP API boundary for allocation, reporting, and prediction workflows.",
+)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[os.getenv("WEB_ORIGIN", "http://localhost:3000")],
+    allow_credentials=True,
+    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type"],
 )
 security = HTTPBearer(auto_error=False)
 TOKEN_SECRET = os.getenv(

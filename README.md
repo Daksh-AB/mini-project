@@ -53,6 +53,18 @@ uvicorn api.main:app --reload
 API documentation is available at `http://127.0.0.1:8000/docs`. Streamlit
 remains the primary UI while the web client migration is in progress.
 
+The TypeScript frontend is in `frontend/`. After installing Node.js, run it
+from a new terminal with:
+
+```powershell
+cd frontend
+npm install
+npm run dev
+```
+
+It expects the API at `http://127.0.0.1:8000` by default. Copy
+`frontend/.env.example` to `frontend/.env.local` to point it at another API.
+
 The sidebar shows a runtime status check for the SQLite database and trained
 model artifact. A missing model is expected until the training command has been
 run; the rest of the workspace remains usable.
