@@ -44,6 +44,15 @@ hashes, not plaintext values.
 streamlit run app.py
 ```
 
+The first backend API slice can be run separately with:
+
+```powershell
+uvicorn api.main:app --reload
+```
+
+API documentation is available at `http://127.0.0.1:8000/docs`. Streamlit
+remains the primary UI while the web client migration is in progress.
+
 The sidebar shows a runtime status check for the SQLite database and trained
 model artifact. A missing model is expected until the training command has been
 run; the rest of the workspace remains usable.
