@@ -6,14 +6,21 @@ does not fork during the migration.
 """
 
 from pathlib import Path
+import os
+from datetime import datetime, timedelta, timezone
 
 from fastapi import FastAPI, HTTPException, status
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from fastapi import Depends
+import jwt
 from pydantic import BaseModel, Field
 
 from database import get_connection, init_db
+from modules.employees import get_all_employees
 from modules.auth import authenticate_user, initialize_auth
 from modules.health import check_health
 from modules.prediction import MODEL_PATH
+from modules.tasks import get_all_tasks
 
 
 class LoginRequest(BaseModel):
@@ -22,6 +29,8 @@ class LoginRequest(BaseModel):
 
 
 class LoginResponse(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
     username: str
     role: str
     must_change: bool
@@ -32,6 +41,37 @@ app = FastAPI(
     version="0.1.0",
     description="HTTP API boundary for allocation, reporting, and prediction workflows.",
 )
+security = HTTPBearer(auto_error=False)
+TOKEN_SECRET = os.getenv(
+    "TASK_APP_API_SECRET",
+    "development-only-change-me-please-32",
+)
+TOKEN_ALGORITHM = "HS256"
+
+
+def _issue_token(identity: dict) -> str:
+    claims = {
+        "sub": identity["username"],
+        "role": identity["role"],
+        "must_change": identity["must_change"],
+        "exp": datetime.now(timezone.utc) + timedelta(hours=8),
+    }
+    return jwt.encode(claims, TOKEN_SECRET, algorithm=TOKEN_ALGORITHM)
+
+
+def require_user(
+    credentials: HTTPAuthorizationCredentials | None = Depends(security),
+) -> dict:
+    if credentials is None or credentials.scheme.lower() != "bearer":
+        raise HTTPException(status_code=401, detail="Bearer token required.")
+    try:
+        return jwt.decode(
+            credentials.credentials,
+            TOKEN_SECRET,
+            algorithms=[TOKEN_ALGORITHM],
+        )
+    except jwt.PyJWTError as error:
+        raise HTTPException(status_code=401, detail="Invalid or expired token.") from error
 
 
 @app.on_event("startup")
@@ -53,7 +93,10 @@ def login(payload: LoginRequest) -> LoginResponse:
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Incorrect username or password.",
         )
-    return LoginResponse(**identity)
+    return LoginResponse(
+        access_token=_issue_token(identity),
+        **identity,
+    )
 
 
 @app.get("/api/v1/db-check")
@@ -65,3 +108,19 @@ def database_check() -> dict:
         return {"database": "ok"}
     finally:
         connection.close()
+
+
+def _records(rows) -> list[dict]:
+    return [{key: row[key] for key in row.keys()} for row in rows]
+
+
+@app.get("/api/v1/employees")
+def list_employees(current_user: dict = Depends(require_user)) -> list[dict]:
+    del current_user
+    return _records(get_all_employees())
+
+
+@app.get("/api/v1/tasks")
+def list_tasks(current_user: dict = Depends(require_user)) -> list[dict]:
+    del current_user
+    return _records(get_all_tasks())

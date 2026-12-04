@@ -1,8 +1,10 @@
 import unittest
+from unittest.mock import patch
 
 from fastapi import HTTPException
+from fastapi.security import HTTPAuthorizationCredentials
 
-from api.main import LoginRequest, app, login
+from api.main import LoginRequest, _issue_token, app, login, require_user
 from database import init_db
 from modules.auth import initialize_auth
 
@@ -20,6 +22,29 @@ class ApiTests(unittest.TestCase):
         with self.assertRaises(HTTPException) as error:
             login(LoginRequest(username="nobody", password="wrong-password"))
         self.assertEqual(error.exception.status_code, 401)
+
+    def test_bearer_token_is_required_and_decoded(self):
+        with self.assertRaises(HTTPException) as missing:
+            require_user(None)
+        self.assertEqual(missing.exception.status_code, 401)
+        token = _issue_token({"username": "manager", "role": "manager", "must_change": False})
+        identity = require_user(
+            HTTPAuthorizationCredentials(scheme="Bearer", credentials=token)
+        )
+        self.assertEqual(identity["sub"], "manager")
+
+    def test_login_issues_bearer_token(self):
+        identity = {"username": "manager", "role": "manager", "must_change": False}
+        with patch("api.main.authenticate_user", return_value=identity):
+            response = login(LoginRequest(username="manager", password="test-password"))
+        self.assertTrue(response.access_token)
+        self.assertEqual(response.token_type, "bearer")
+
+    def test_employee_and_task_routes_are_in_openapi(self):
+        paths = app.openapi()["paths"]
+        self.assertIn("/api/v1/employees", paths)
+        self.assertIn("/api/v1/tasks", paths)
+
 
 
 if __name__ == "__main__":
