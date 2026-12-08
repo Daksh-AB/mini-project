@@ -35,7 +35,7 @@ class ApiTests(unittest.TestCase):
 
     def test_login_issues_bearer_token(self):
         identity = {"username": "manager", "role": "manager", "must_change": False}
-        with patch("api.main.authenticate_user", return_value=identity):
+        with patch("api.routers.auth.authenticate_user", return_value=identity):
             response = login(LoginRequest(username="manager", password="test-password"))
         self.assertTrue(response.access_token)
         self.assertEqual(response.token_type, "bearer")
