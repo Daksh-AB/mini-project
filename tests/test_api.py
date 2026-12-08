@@ -5,6 +5,7 @@ from fastapi import HTTPException
 from fastapi.security import HTTPAuthorizationCredentials
 
 from api.main import LoginRequest, _issue_token, app, login, require_manager, require_user
+from api.config import settings
 from database import init_db
 from modules.auth import initialize_auth
 
@@ -17,6 +18,10 @@ class ApiTests(unittest.TestCase):
     def test_openapi_is_available(self):
         schema = app.openapi()
         self.assertEqual(schema["info"]["title"], "Human-Aware Task Allocation API")
+
+    def test_cors_includes_local_and_deployed_frontend_origins(self):
+        self.assertIn("http://localhost:3000", settings.web_origins)
+        self.assertIn("https://mini-project-six-orcin.vercel.app", settings.web_origins)
 
     def test_invalid_login_is_rejected(self):
         with self.assertRaises(HTTPException) as error:

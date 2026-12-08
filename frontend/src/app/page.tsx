@@ -7,7 +7,7 @@ type Identity = { username: string; role: string; must_change: boolean };
 type RecordItem = Record<string, string | number | null>;
 type Report = { period: string; summary: Record<string, number | null> };
 
-const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://127.0.0.1:8000";
+const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? "https://human-aware-task-allocation-api.onrender.com";
 
 export default function Home() {
   const [username, setUsername] = useState("manager");
