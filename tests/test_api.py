@@ -4,7 +4,7 @@ from unittest.mock import patch
 from fastapi import HTTPException
 from fastapi.security import HTTPAuthorizationCredentials
 
-from api.main import LoginRequest, _issue_token, app, login, require_user
+from api.main import LoginRequest, _issue_token, app, login, require_manager, require_user
 from database import init_db
 from modules.auth import initialize_auth
 
@@ -39,6 +39,11 @@ class ApiTests(unittest.TestCase):
             response = login(LoginRequest(username="manager", password="test-password"))
         self.assertTrue(response.access_token)
         self.assertEqual(response.token_type, "bearer")
+
+    def test_viewer_cannot_use_manager_dependency(self):
+        with self.assertRaises(Exception) as error:
+            require_manager({"sub": "viewer", "role": "viewer"})
+        self.assertEqual(error.exception.status_code, 403)
 
     def test_employee_and_task_routes_are_in_openapi(self):
         paths = app.openapi()["paths"]

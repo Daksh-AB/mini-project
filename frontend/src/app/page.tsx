@@ -1,6 +1,7 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { useState } from "react";
+import type { FormEvent, ReactNode } from "react";
 
 type Identity = { username: string; role: string; must_change: boolean };
 type RecordItem = Record<string, string | number | null>;
@@ -11,8 +12,15 @@ export default function Home() {
   const [username, setUsername] = useState("manager");
   const [password, setPassword] = useState("");
   const [identity, setIdentity] = useState<Identity | null>(null);
+  const [token, setToken] = useState("");
   const [employees, setEmployees] = useState<RecordItem[]>([]);
   const [tasks, setTasks] = useState<RecordItem[]>([]);
+  const [employeeName, setEmployeeName] = useState("");
+  const [employeeSkills, setEmployeeSkills] = useState("");
+  const [taskTitle, setTaskTitle] = useState("");
+  const [taskSkills, setTaskSkills] = useState("");
+  const [taskHours, setTaskHours] = useState("1");
+  const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -42,11 +50,57 @@ export default function Home() {
       if (!response.ok) throw new Error("Incorrect username or password.");
       const result = await response.json();
       setIdentity(result);
+      setToken(result.access_token);
       await loadWorkspace(result.access_token);
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Unable to sign in.");
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function createRecord(path: string, body: object) {
+    setNotice("");
+    const response = await fetch(`${API_BASE}${path}`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    if (!response.ok) {
+      const result = await response.json().catch(() => ({}));
+      throw new Error(result.detail ?? "The record could not be created.");
+    }
+    await loadWorkspace(token);
+    setNotice("Saved successfully.");
+  }
+
+  async function handleEmployeeSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    try {
+      await createRecord("/api/v1/employees", { name: employeeName, skills: employeeSkills });
+      setEmployeeName("");
+      setEmployeeSkills("");
+    } catch (caught) {
+      setNotice(caught instanceof Error ? caught.message : "Unable to save employee.");
+    }
+  }
+
+  async function handleTaskSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    try {
+      await createRecord("/api/v1/tasks", {
+        title: taskTitle,
+        description: "",
+        required_skills: taskSkills,
+        priority: "Medium",
+        estimated_hours: Number(taskHours),
+        task_complexity: 3,
+      });
+      setTaskTitle("");
+      setTaskSkills("");
+      setTaskHours("1");
+    } catch (caught) {
+      setNotice(caught instanceof Error ? caught.message : "Unable to save task.");
     }
   }
 
@@ -84,9 +138,18 @@ export default function Home() {
           <DataCard title="Team" items={employees} primaryKey="name" secondaryKey="availability" empty="No employees yet." />
           <DataCard title="Tasks" items={tasks} primaryKey="title" secondaryKey="status" empty="No tasks yet." />
         </section>
+        {identity.role === "manager" && <section className="mt-8 grid gap-6 lg:grid-cols-2">
+          <CreateCard title="Add employee" onSubmit={handleEmployeeSubmit} fields={<><input required className="rounded-xl border border-[#d9d5cc] p-3" placeholder="Name" value={employeeName} onChange={(event) => setEmployeeName(event.target.value)} /><input required className="rounded-xl border border-[#d9d5cc] p-3" placeholder="Skills, comma separated" value={employeeSkills} onChange={(event) => setEmployeeSkills(event.target.value)} /></>} />
+          <CreateCard title="Add task" onSubmit={handleTaskSubmit} fields={<><input required className="rounded-xl border border-[#d9d5cc] p-3" placeholder="Task title" value={taskTitle} onChange={(event) => setTaskTitle(event.target.value)} /><input required className="rounded-xl border border-[#d9d5cc] p-3" placeholder="Required skills" value={taskSkills} onChange={(event) => setTaskSkills(event.target.value)} /><input required min="0.1" step="0.1" type="number" className="rounded-xl border border-[#d9d5cc] p-3" placeholder="Estimated hours" value={taskHours} onChange={(event) => setTaskHours(event.target.value)} /></>} />
+        </section>}
+        {notice && <p className="mt-5 rounded-xl bg-white p-4 text-sm text-[#0f766e]">{notice}</p>}
       </div>
     </main>
   );
+}
+
+function CreateCard({ title, fields, onSubmit }: { title: string; fields: ReactNode; onSubmit: (event: FormEvent<HTMLFormElement>) => void }) {
+  return <form className="rounded-2xl bg-white p-6 shadow-sm" onSubmit={onSubmit}><h2 className="text-xl font-bold">{title}</h2><div className="mt-4 grid gap-3">{fields}<button className="rounded-xl bg-[#0f766e] p-3 font-bold text-white hover:bg-[#0b625c]" type="submit">Save</button></div></form>;
 }
 
 function Metric({ label, value }: { label: string; value: string | number }) {

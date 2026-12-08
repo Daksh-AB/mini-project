@@ -17,11 +17,11 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 from database import get_connection, init_db
-from modules.employees import get_all_employees
+from modules.employees import add_employee, get_all_employees
 from modules.auth import authenticate_user, initialize_auth
 from modules.health import check_health
 from modules.prediction import MODEL_PATH
-from modules.tasks import get_all_tasks
+from modules.tasks import add_task, get_all_tasks
 
 
 class LoginRequest(BaseModel):
@@ -35,6 +35,25 @@ class LoginResponse(BaseModel):
     username: str
     role: str
     must_change: bool
+
+
+class EmployeeCreate(BaseModel):
+    name: str = Field(min_length=1, max_length=120)
+    skills: str = Field(min_length=1, max_length=1000)
+    availability: str = Field(default="Available", max_length=40)
+    max_capacity: float = Field(default=40, ge=0)
+    current_workload: float = Field(default=0, ge=0)
+    experience_years: float = Field(default=0, ge=0)
+    historical_performance: float = Field(default=1, ge=0)
+
+
+class TaskCreate(BaseModel):
+    title: str = Field(min_length=1, max_length=200)
+    description: str = Field(default="", max_length=5000)
+    required_skills: str = Field(min_length=1, max_length=1000)
+    priority: str = Field(default="Medium")
+    estimated_hours: float = Field(gt=0)
+    task_complexity: float = Field(default=3, ge=1, le=10)
 
 
 app = FastAPI(
@@ -80,6 +99,12 @@ def require_user(
         )
     except jwt.PyJWTError as error:
         raise HTTPException(status_code=401, detail="Invalid or expired token.") from error
+
+
+def require_manager(current_user: dict = Depends(require_user)) -> dict:
+    if current_user.get("role") != "manager":
+        raise HTTPException(status_code=403, detail="Manager role required.")
+    return current_user
 
 
 @app.on_event("startup")
@@ -128,7 +153,47 @@ def list_employees(current_user: dict = Depends(require_user)) -> list[dict]:
     return _records(get_all_employees())
 
 
+@app.post("/api/v1/employees", status_code=status.HTTP_201_CREATED)
+def create_employee(
+    payload: EmployeeCreate,
+    current_user: dict = Depends(require_manager),
+) -> dict:
+    del current_user
+    try:
+        add_employee(**payload.model_dump())
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+    connection = get_connection()
+    try:
+        employee = connection.execute(
+            "SELECT * FROM employees ORDER BY employee_id DESC LIMIT 1"
+        ).fetchone()
+        return _records([employee])[0]
+    finally:
+        connection.close()
+
+
 @app.get("/api/v1/tasks")
 def list_tasks(current_user: dict = Depends(require_user)) -> list[dict]:
     del current_user
     return _records(get_all_tasks())
+
+
+@app.post("/api/v1/tasks", status_code=status.HTTP_201_CREATED)
+def create_task(
+    payload: TaskCreate,
+    current_user: dict = Depends(require_manager),
+) -> dict:
+    del current_user
+    try:
+        add_task(**payload.model_dump())
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+    connection = get_connection()
+    try:
+        task = connection.execute(
+            "SELECT * FROM tasks ORDER BY task_id DESC LIMIT 1"
+        ).fetchone()
+        return _records([task])[0]
+    finally:
+        connection.close()
