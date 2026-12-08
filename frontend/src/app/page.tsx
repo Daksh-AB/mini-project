@@ -21,6 +21,10 @@ export default function Home() {
   const [predictionCount, setPredictionCount] = useState(0);
   const [recommendations, setRecommendations] = useState<RecordItem[]>([]);
   const [affectedAssignments, setAffectedAssignments] = useState<RecordItem[]>([]);
+  const [selectedAffectedId, setSelectedAffectedId] = useState("");
+  const [replacementRecommendations, setReplacementRecommendations] = useState<RecordItem[]>([]);
+  const [replacementEmployeeId, setReplacementEmployeeId] = useState("");
+  const [reallocationReason, setReallocationReason] = useState("Capacity or availability change");
   const [employeeName, setEmployeeName] = useState("");
   const [employeeSkills, setEmployeeSkills] = useState("");
   const [taskTitle, setTaskTitle] = useState("");
@@ -61,7 +65,49 @@ export default function Home() {
     }
     if (role === "manager") {
       const affectedResponse = await fetch(`${API_BASE}/api/v1/reallocation/affected`, { headers });
-      if (affectedResponse.ok) setAffectedAssignments(await affectedResponse.json());
+      if (affectedResponse.ok) {
+        const loadedAffected = await affectedResponse.json();
+        setAffectedAssignments(loadedAffected);
+        if (!loadedAffected.some((item: RecordItem) => String(item.assignment_id) === selectedAffectedId)) {
+          setSelectedAffectedId("");
+          setReplacementRecommendations([]);
+          setReplacementEmployeeId("");
+        }
+      }
+    }
+  }
+
+  async function loadReplacementOptions(assignmentId: string) {
+    setSelectedAffectedId(assignmentId);
+    setReplacementRecommendations([]);
+    setReplacementEmployeeId("");
+    const affected = affectedAssignments.find((item) => String(item.assignment_id) === assignmentId);
+    if (!affected) return;
+    const response = await fetch(`${API_BASE}/api/v1/reallocation/recommendations/${affected.task_id}/${affected.employee_id}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (response.ok) setReplacementRecommendations(await response.json());
+  }
+
+  async function approveSelectedReallocation() {
+    const affected = affectedAssignments.find((item) => String(item.assignment_id) === selectedAffectedId);
+    if (!affected || !replacementEmployeeId) {
+      setNotice("Choose an affected assignment and replacement employee first.");
+      return;
+    }
+    try {
+      await createRecord("/api/v1/reallocation/approve", {
+        task_id: Number(affected.task_id),
+        old_employee_id: Number(affected.employee_id),
+        new_employee_id: Number(replacementEmployeeId),
+        reason: reallocationReason,
+      });
+      setSelectedAffectedId("");
+      setReplacementRecommendations([]);
+      setReplacementEmployeeId("");
+      setNotice("Task reallocated successfully.");
+    } catch (caught) {
+      setNotice(caught instanceof Error ? caught.message : "Unable to approve reallocation.");
     }
   }
 
@@ -200,7 +246,7 @@ export default function Home() {
         </section>
         {identity.role === "manager" && <section className="mt-8 grid gap-6 lg:grid-cols-2">
           <ActionCard title="Allocation action" description="Assign the first pending task to its highest-scoring eligible employee." actionLabel="Assign top recommendation" onAction={assignTopRecommendation} disabled={recommendations.length === 0} />
-          <DataCard title="Assignments needing attention" items={affectedAssignments} primaryKey="task_title" secondaryKey="employee_name" empty="No active assignments need reallocation." />
+          <ReallocationCard assignments={affectedAssignments} selectedId={selectedAffectedId} recommendations={replacementRecommendations} selectedEmployeeId={replacementEmployeeId} reason={reallocationReason} onSelectAssignment={loadReplacementOptions} onSelectEmployee={setReplacementEmployeeId} onReasonChange={setReallocationReason} onApprove={approveSelectedReallocation} />
         </section>}
         {notice && <p className="mt-5 rounded-xl bg-white p-4 text-sm text-[#0f766e]">{notice}</p>}
       </div>
@@ -214,6 +260,10 @@ function CreateCard({ title, fields, onSubmit }: { title: string; fields: ReactN
 
 function ActionCard({ title, description, actionLabel, onAction, disabled }: { title: string; description: string; actionLabel: string; onAction: () => void; disabled: boolean }) {
   return <div className="rounded-2xl bg-white p-6 shadow-sm"><h2 className="text-xl font-bold">{title}</h2><p className="mt-2 text-sm text-[#617684]">{description}</p><button className="mt-5 rounded-xl bg-[#e4572e] px-4 py-3 font-bold text-white hover:bg-[#c74722] disabled:cursor-not-allowed disabled:opacity-50" type="button" onClick={onAction} disabled={disabled}>{actionLabel}</button></div>;
+}
+
+function ReallocationCard({ assignments, selectedId, recommendations, selectedEmployeeId, reason, onSelectAssignment, onSelectEmployee, onReasonChange, onApprove }: { assignments: RecordItem[]; selectedId: string; recommendations: RecordItem[]; selectedEmployeeId: string; reason: string; onSelectAssignment: (id: string) => void; onSelectEmployee: (id: string) => void; onReasonChange: (reason: string) => void; onApprove: () => void }) {
+  return <div className="rounded-2xl bg-white p-6 shadow-sm"><h2 className="text-xl font-bold">Reallocate an assignment</h2>{assignments.length === 0 ? <p className="mt-3 text-[#617684]">No active assignments need reallocation.</p> : <div className="mt-4 grid gap-3"><label className="text-sm font-semibold">Affected assignment<select className="mt-2 w-full rounded-xl border border-[#d9d5cc] p-3" value={selectedId} onChange={(event) => onSelectAssignment(event.target.value)}><option value="">Choose an assignment</option>{assignments.map((item) => <option key={String(item.assignment_id)} value={String(item.assignment_id)}>{String(item.task_title)} · {String(item.employee_name)}</option>)}</select></label><label className="text-sm font-semibold">Replacement employee<select className="mt-2 w-full rounded-xl border border-[#d9d5cc] p-3" value={selectedEmployeeId} onChange={(event) => onSelectEmployee(event.target.value)} disabled={recommendations.length === 0}><option value="">Choose a recommendation</option>{recommendations.map((item) => <option key={String(item.employee_id)} value={String(item.employee_id)}>{String(item.name)} · score {String(item.total_score)}</option>)}</select></label><input className="rounded-xl border border-[#d9d5cc] p-3" value={reason} onChange={(event) => onReasonChange(event.target.value)} placeholder="Reason" /><button className="rounded-xl bg-[#e4572e] p-3 font-bold text-white hover:bg-[#c74722] disabled:opacity-50" type="button" onClick={onApprove} disabled={!selectedEmployeeId}>Approve reallocation</button></div>}</div>;
 }
 
 function Metric({ label, value }: { label: string; value: string | number }) {
