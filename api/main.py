@@ -4,7 +4,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from api.config import settings
-from api.routers import auth, employees, system, tasks
+from api.routers import auth, employees, operations, system, tasks
 from api.routers.auth import login
 from api.schemas import LoginRequest, LoginResponse
 from api.security import issue_token as _issue_token
@@ -30,6 +30,7 @@ app.include_router(system.router, prefix="/api/v1")
 app.include_router(auth.router, prefix="/api/v1")
 app.include_router(employees.router, prefix="/api/v1")
 app.include_router(tasks.router, prefix="/api/v1")
+app.include_router(operations.router, prefix="/api/v1")
 
 
 @app.on_event("startup")
