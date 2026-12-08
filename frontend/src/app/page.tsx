@@ -5,6 +5,7 @@ import type { FormEvent, ReactNode } from "react";
 
 type Identity = { username: string; role: string; must_change: boolean };
 type RecordItem = Record<string, string | number | null>;
+type Report = { period: string; summary: Record<string, number | null> };
 
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://127.0.0.1:8000";
 
@@ -15,6 +16,10 @@ export default function Home() {
   const [token, setToken] = useState("");
   const [employees, setEmployees] = useState<RecordItem[]>([]);
   const [tasks, setTasks] = useState<RecordItem[]>([]);
+  const [report, setReport] = useState<Report | null>(null);
+  const [reportPeriod, setReportPeriod] = useState("Weekly");
+  const [predictionCount, setPredictionCount] = useState(0);
+  const [recommendations, setRecommendations] = useState<RecordItem[]>([]);
   const [employeeName, setEmployeeName] = useState("");
   const [employeeSkills, setEmployeeSkills] = useState("");
   const [taskTitle, setTaskTitle] = useState("");
@@ -24,7 +29,7 @@ export default function Home() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
-  async function loadWorkspace(token: string) {
+  async function loadWorkspace(token: string): Promise<{ tasks: RecordItem[] }> {
     const headers = { Authorization: `Bearer ${token}` };
     const [employeeResponse, taskResponse] = await Promise.all([
       fetch(`${API_BASE}/api/v1/employees`, { headers }),
@@ -33,8 +38,26 @@ export default function Home() {
     if (!employeeResponse.ok || !taskResponse.ok) {
       throw new Error("The API could not load workspace data.");
     }
-    setEmployees(await employeeResponse.json());
-    setTasks(await taskResponse.json());
+    const loadedEmployees = await employeeResponse.json();
+    const loadedTasks = await taskResponse.json();
+    setEmployees(loadedEmployees);
+    setTasks(loadedTasks);
+    return { tasks: loadedTasks };
+  }
+
+  async function loadOperations(token: string, loadedTasks: RecordItem[], period = reportPeriod) {
+    const headers = { Authorization: `Bearer ${token}` };
+    const [reportResponse, predictionResponse] = await Promise.all([
+      fetch(`${API_BASE}/api/v1/reports/${period}`, { headers }),
+      fetch(`${API_BASE}/api/v1/predictions/history`, { headers }),
+    ]);
+    if (reportResponse.ok) setReport(await reportResponse.json());
+    if (predictionResponse.ok) setPredictionCount((await predictionResponse.json()).length);
+    const taskId = loadedTasks[0]?.task_id;
+    if (taskId) {
+      const recommendationResponse = await fetch(`${API_BASE}/api/v1/allocation/recommendations/${taskId}`, { headers });
+      if (recommendationResponse.ok) setRecommendations(await recommendationResponse.json());
+    }
   }
 
   async function handleLogin(event: FormEvent<HTMLFormElement>) {
@@ -51,7 +74,8 @@ export default function Home() {
       const result = await response.json();
       setIdentity(result);
       setToken(result.access_token);
-      await loadWorkspace(result.access_token);
+      const workspace = await loadWorkspace(result.access_token);
+      await loadOperations(result.access_token, workspace.tasks);
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Unable to sign in.");
     } finally {
@@ -70,8 +94,15 @@ export default function Home() {
       const result = await response.json().catch(() => ({}));
       throw new Error(result.detail ?? "The record could not be created.");
     }
-    await loadWorkspace(token);
+    const workspace = await loadWorkspace(token);
+    await loadOperations(token, workspace.tasks);
     setNotice("Saved successfully.");
+  }
+
+  async function changeReportPeriod(period: string) {
+    setReportPeriod(period);
+    const response = await fetch(`${API_BASE}/api/v1/reports/${period}`, { headers: { Authorization: `Bearer ${token}` } });
+    if (response.ok) setReport(await response.json());
   }
 
   async function handleEmployeeSubmit(event: FormEvent<HTMLFormElement>) {
@@ -142,6 +173,11 @@ export default function Home() {
           <CreateCard title="Add employee" onSubmit={handleEmployeeSubmit} fields={<><input required className="rounded-xl border border-[#d9d5cc] p-3" placeholder="Name" value={employeeName} onChange={(event) => setEmployeeName(event.target.value)} /><input required className="rounded-xl border border-[#d9d5cc] p-3" placeholder="Skills, comma separated" value={employeeSkills} onChange={(event) => setEmployeeSkills(event.target.value)} /></>} />
           <CreateCard title="Add task" onSubmit={handleTaskSubmit} fields={<><input required className="rounded-xl border border-[#d9d5cc] p-3" placeholder="Task title" value={taskTitle} onChange={(event) => setTaskTitle(event.target.value)} /><input required className="rounded-xl border border-[#d9d5cc] p-3" placeholder="Required skills" value={taskSkills} onChange={(event) => setTaskSkills(event.target.value)} /><input required min="0.1" step="0.1" type="number" className="rounded-xl border border-[#d9d5cc] p-3" placeholder="Estimated hours" value={taskHours} onChange={(event) => setTaskHours(event.target.value)} /></>} />
         </section>}
+        <section className="mt-8 grid gap-6 lg:grid-cols-3">
+          <ReportCard report={report} period={reportPeriod} onPeriodChange={changeReportPeriod} predictionCount={predictionCount} />
+          <DataCard title="Top recommendation" items={recommendations.slice(0, 1)} primaryKey="name" secondaryKey="total_score" empty="Create a task to see recommendations." />
+          <Metric label="Prediction history" value={predictionCount} />
+        </section>
         {notice && <p className="mt-5 rounded-xl bg-white p-4 text-sm text-[#0f766e]">{notice}</p>}
       </div>
     </main>
@@ -154,6 +190,15 @@ function CreateCard({ title, fields, onSubmit }: { title: string; fields: ReactN
 
 function Metric({ label, value }: { label: string; value: string | number }) {
   return <div className="rounded-2xl bg-white p-5 shadow-sm"><p className="text-sm text-[#617684]">{label}</p><p className="mt-2 text-3xl font-bold">{value}</p></div>;
+}
+
+function ReportCard({ report, period, onPeriodChange, predictionCount }: { report: Report | null; period: string; onPeriodChange: (period: string) => void; predictionCount: number }) {
+  const summary = report?.summary ?? {};
+  return <div className="rounded-2xl bg-white p-6 shadow-sm"><div className="flex items-start justify-between gap-3"><div><p className="text-sm text-[#617684]">Operational report</p><h2 className="text-xl font-bold">{period} activity</h2></div><select className="rounded-lg border border-[#d9d5cc] p-2 text-sm" value={period} onChange={(event) => onPeriodChange(event.target.value)}><option>Weekly</option><option>Monthly</option><option>Quarterly</option></select></div><div className="mt-5 grid grid-cols-2 gap-3"><MiniMetric label="Assignments" value={summary.assignments ?? 0} /><MiniMetric label="Disturbances" value={summary.disturbances ?? 0} /><MiniMetric label="Reallocations" value={summary.reallocations ?? 0} /><MiniMetric label="Predictions" value={predictionCount} /></div></div>;
+}
+
+function MiniMetric({ label, value }: { label: string; value: number }) {
+  return <div className="rounded-xl bg-[#f7f5f0] p-3"><p className="text-xs text-[#617684]">{label}</p><p className="mt-1 text-lg font-bold">{value}</p></div>;
 }
 
 function DataCard({ title, items, primaryKey, secondaryKey, empty }: { title: string; items: RecordItem[]; primaryKey: string; secondaryKey: string; empty: string }) {
