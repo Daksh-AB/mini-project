@@ -40,6 +40,10 @@ export default function Home() {
       fetch(`${API_BASE}/api/v1/employees`, { headers }),
       fetch(`${API_BASE}/api/v1/tasks`, { headers }),
     ]);
+    if (employeeResponse.status === 401 || taskResponse.status === 401) {
+      handleLogout();
+      throw new Error("Your session expired. Please sign in again.");
+    }
     if (!employeeResponse.ok || !taskResponse.ok) {
       throw new Error("The API could not load workspace data.");
     }
@@ -149,6 +153,18 @@ export default function Home() {
     }
   }
 
+  function handleLogout() {
+    setIdentity(null);
+    setToken("");
+    setEmployees([]);
+    setTasks([]);
+    setReport(null);
+    setRecommendations([]);
+    setAffectedAssignments([]);
+    setReplacementRecommendations([]);
+    setNotice("You have been signed out.");
+  }
+
   async function createRecord(path: string, body: object) {
     setNotice("");
     const response = await fetch(`${API_BASE}${path}`, {
@@ -224,7 +240,7 @@ export default function Home() {
       <div className="mx-auto max-w-6xl">
         <header className="flex flex-wrap items-end justify-between gap-4">
           <div><p className="text-sm font-bold uppercase tracking-[0.22em] text-[#e4572e]">Manager workspace</p><h1 className="mt-2 text-4xl font-bold">Plan. Allocate. Adapt.</h1></div>
-          <p className="text-sm text-[#617684]">Signed in as {identity.username} · {identity.role}</p>
+          <div className="flex items-center gap-3 text-sm text-[#617684]"><span>Signed in as {identity.username} · {identity.role}</span><button className="rounded-lg border border-[#d9d5cc] bg-white px-3 py-2 font-semibold hover:bg-[#f1eee8]" type="button" onClick={handleLogout}>Sign out</button></div>
         </header>
         <section className="mt-8 grid gap-4 md:grid-cols-3">
           <Metric label="Employees" value={employees.length} />
