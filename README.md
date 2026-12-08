@@ -53,6 +53,19 @@ uvicorn api.main:app --reload
 API documentation is available at `http://127.0.0.1:8000/docs`. Streamlit
 remains the primary UI while the web client migration is in progress.
 
+After starting the API, run a deployment-style smoke check from the project
+root:
+
+```powershell
+python scripts/smoke_test_api.py
+```
+
+For a deployed API, pass its base URL:
+
+```powershell
+python scripts/smoke_test_api.py --base-url https://api.example.com
+```
+
 The TypeScript frontend is in `frontend/`. After installing Node.js, run it
 from a new terminal with:
 
@@ -145,6 +158,16 @@ Create the service from the repository, set `TASK_APP_USERNAME` and
 `TASK_APP_PASSWORD` as secret environment variables, and deploy. The persistent
 disk is intended for a small team; use PostgreSQL before running multiple app
 instances.
+
+### Deploy the FastAPI service separately
+
+The optional `render-api.yaml` blueprint deploys the new API as a separate
+free web service. In Render, choose **New > Blueprint**, select this repository,
+and set the blueprint file to `render-api.yaml`. Configure `WEB_ORIGIN` to the
+URL of the frontend that will call the API. Set the initial manager credentials
+as secret environment variables. The API currently uses the same SQLite
+fallback as local development; move it to PostgreSQL before treating a
+multi-instance deployment as production-ready.
 
 ## Main project areas
 
