@@ -58,6 +58,5 @@ class ApiTests(unittest.TestCase):
         self.assertIn("/api/v1/predictions/history", paths)
 
 
-
 if __name__ == "__main__":
     unittest.main()
