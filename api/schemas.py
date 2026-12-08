@@ -33,3 +33,15 @@ class TaskCreate(BaseModel):
     priority: str = Field(default="Medium")
     estimated_hours: float = Field(gt=0)
     task_complexity: float = Field(default=3, ge=1, le=10)
+
+
+class AssignmentCreate(BaseModel):
+    task_id: int = Field(gt=0)
+    employee_id: int = Field(gt=0)
+
+
+class ReallocationApproval(BaseModel):
+    task_id: int = Field(gt=0)
+    old_employee_id: int = Field(gt=0)
+    new_employee_id: int = Field(gt=0)
+    reason: str = Field(default="Manager-approved reallocation", max_length=1000)

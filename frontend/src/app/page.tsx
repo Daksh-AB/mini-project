@@ -20,6 +20,7 @@ export default function Home() {
   const [reportPeriod, setReportPeriod] = useState("Weekly");
   const [predictionCount, setPredictionCount] = useState(0);
   const [recommendations, setRecommendations] = useState<RecordItem[]>([]);
+  const [affectedAssignments, setAffectedAssignments] = useState<RecordItem[]>([]);
   const [employeeName, setEmployeeName] = useState("");
   const [employeeSkills, setEmployeeSkills] = useState("");
   const [taskTitle, setTaskTitle] = useState("");
@@ -45,7 +46,7 @@ export default function Home() {
     return { tasks: loadedTasks };
   }
 
-  async function loadOperations(token: string, loadedTasks: RecordItem[], period = reportPeriod) {
+  async function loadOperations(token: string, loadedTasks: RecordItem[], period = reportPeriod, role = identity?.role) {
     const headers = { Authorization: `Bearer ${token}` };
     const [reportResponse, predictionResponse] = await Promise.all([
       fetch(`${API_BASE}/api/v1/reports/${period}`, { headers }),
@@ -53,10 +54,29 @@ export default function Home() {
     ]);
     if (reportResponse.ok) setReport(await reportResponse.json());
     if (predictionResponse.ok) setPredictionCount((await predictionResponse.json()).length);
-    const taskId = loadedTasks[0]?.task_id;
+    const taskId = loadedTasks.find((task) => task.status === "Pending")?.task_id ?? loadedTasks[0]?.task_id;
     if (taskId) {
       const recommendationResponse = await fetch(`${API_BASE}/api/v1/allocation/recommendations/${taskId}`, { headers });
       if (recommendationResponse.ok) setRecommendations(await recommendationResponse.json());
+    }
+    if (role === "manager") {
+      const affectedResponse = await fetch(`${API_BASE}/api/v1/reallocation/affected`, { headers });
+      if (affectedResponse.ok) setAffectedAssignments(await affectedResponse.json());
+    }
+  }
+
+  async function assignTopRecommendation() {
+    const taskId = tasks.find((task) => task.status === "Pending")?.task_id ?? tasks[0]?.task_id;
+    const employeeId = recommendations[0]?.employee_id;
+    if (!taskId || !employeeId) {
+      setNotice("Create a compatible employee and pending task first.");
+      return;
+    }
+    try {
+      await createRecord("/api/v1/allocation/assign", { task_id: Number(taskId), employee_id: Number(employeeId) });
+      setNotice("Task assigned to the top recommendation.");
+    } catch (caught) {
+      setNotice(caught instanceof Error ? caught.message : "Unable to assign task.");
     }
   }
 
@@ -75,7 +95,7 @@ export default function Home() {
       setIdentity(result);
       setToken(result.access_token);
       const workspace = await loadWorkspace(result.access_token);
-      await loadOperations(result.access_token, workspace.tasks);
+      await loadOperations(result.access_token, workspace.tasks, reportPeriod, result.role);
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Unable to sign in.");
     } finally {
@@ -178,6 +198,10 @@ export default function Home() {
           <DataCard title="Top recommendation" items={recommendations.slice(0, 1)} primaryKey="name" secondaryKey="total_score" empty="Create a task to see recommendations." />
           <Metric label="Prediction history" value={predictionCount} />
         </section>
+        {identity.role === "manager" && <section className="mt-8 grid gap-6 lg:grid-cols-2">
+          <ActionCard title="Allocation action" description="Assign the first pending task to its highest-scoring eligible employee." actionLabel="Assign top recommendation" onAction={assignTopRecommendation} disabled={recommendations.length === 0} />
+          <DataCard title="Assignments needing attention" items={affectedAssignments} primaryKey="task_title" secondaryKey="employee_name" empty="No active assignments need reallocation." />
+        </section>}
         {notice && <p className="mt-5 rounded-xl bg-white p-4 text-sm text-[#0f766e]">{notice}</p>}
       </div>
     </main>
@@ -186,6 +210,10 @@ export default function Home() {
 
 function CreateCard({ title, fields, onSubmit }: { title: string; fields: ReactNode; onSubmit: (event: FormEvent<HTMLFormElement>) => void }) {
   return <form className="rounded-2xl bg-white p-6 shadow-sm" onSubmit={onSubmit}><h2 className="text-xl font-bold">{title}</h2><div className="mt-4 grid gap-3">{fields}<button className="rounded-xl bg-[#0f766e] p-3 font-bold text-white hover:bg-[#0b625c]" type="submit">Save</button></div></form>;
+}
+
+function ActionCard({ title, description, actionLabel, onAction, disabled }: { title: string; description: string; actionLabel: string; onAction: () => void; disabled: boolean }) {
+  return <div className="rounded-2xl bg-white p-6 shadow-sm"><h2 className="text-xl font-bold">{title}</h2><p className="mt-2 text-sm text-[#617684]">{description}</p><button className="mt-5 rounded-xl bg-[#e4572e] px-4 py-3 font-bold text-white hover:bg-[#c74722] disabled:cursor-not-allowed disabled:opacity-50" type="button" onClick={onAction} disabled={disabled}>{actionLabel}</button></div>;
 }
 
 function Metric({ label, value }: { label: string; value: string | number }) {
