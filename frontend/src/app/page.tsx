@@ -168,10 +168,11 @@ export default function Home() {
   async function saveTaskEdit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     try {
+      const existingTask = tasks.find((task) => String(task.task_id) === editingTaskId);
       const response = await fetch(`${API_BASE}/api/v1/tasks/${editingTaskId}/details`, {
         method: "PUT",
         headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ title: editTaskTitle, description: "", required_skills: editTaskSkills, priority: "Medium", estimated_hours: Number(editTaskHours), task_complexity: 3 }),
+        body: JSON.stringify({ title: editTaskTitle, description: existingTask?.description ?? "", required_skills: editTaskSkills, priority: existingTask?.priority ?? "Medium", estimated_hours: Number(editTaskHours), task_complexity: Number(existingTask?.task_complexity ?? 3) }),
       });
       if (!response.ok) {
         const result = await response.json().catch(() => ({}));
@@ -195,10 +196,11 @@ export default function Home() {
   async function saveEmployeeEdit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     try {
+      const existingEmployee = employees.find((employee) => String(employee.employee_id) === editingEmployeeId);
       const response = await fetch(`${API_BASE}/api/v1/employees/${editingEmployeeId}/details`, {
         method: "PUT",
         headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ name: editEmployeeName, skills: editEmployeeSkills }),
+        body: JSON.stringify({ name: editEmployeeName, skills: editEmployeeSkills, availability: existingEmployee?.availability ?? "Available", max_capacity: Number(existingEmployee?.max_capacity ?? 40), current_workload: Number(existingEmployee?.current_workload ?? 0), experience_years: Number(existingEmployee?.experience_years ?? 0), historical_performance: Number(existingEmployee?.historical_performance ?? 1) }),
       });
       if (!response.ok) {
         const result = await response.json().catch(() => ({}));
