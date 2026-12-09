@@ -251,7 +251,7 @@ function TasksContent({ session }: { session: Identity }) {
                           >
                             Edit
                           </button>
-                          <button onClick={() => handleDelete(id)} className="text-xs text-red-400 hover:underline cursor-pointer">Delete</button>
+                          <button onClick={() => { if (window.confirm(`Delete ${String(task.title)}? This cannot be undone.`)) void handleDelete(id); }} className="text-xs text-red-400 hover:underline cursor-pointer">Delete</button>
                         </>
                       )}
                     </td>

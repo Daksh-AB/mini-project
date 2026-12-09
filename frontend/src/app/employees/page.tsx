@@ -166,7 +166,7 @@ function EmployeesContent({ session }: { session: Identity }) {
                           >
                             Edit
                           </button>
-                          <button onClick={() => handleDelete(id)} className="text-xs text-red-400 hover:underline cursor-pointer">
+                          <button onClick={() => { if (window.confirm(`Delete ${String(emp.name)}? This cannot be undone.`)) void handleDelete(id); }} className="text-xs text-red-400 hover:underline cursor-pointer">
                             Delete
                           </button>
                         </>

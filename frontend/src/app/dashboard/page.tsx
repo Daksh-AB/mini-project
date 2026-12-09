@@ -35,6 +35,7 @@ function DashboardContent({ session }: { session: Identity }) {
   const pendingTasks = tasks.filter((t) => t.status === "Pending").length;
   const completedTasks = tasks.filter((t) => t.status === "Completed").length;
   const activeDisturbances = disturbances.filter((d) => d.status !== "Resolved").length;
+  const atRiskTasks = tasks.filter((t) => t.status === "Delayed" || (t.status !== "Completed" && ["High", "Critical"].includes(String(t.priority))));
 
   async function handleSimulateDisturbance() {
     if (employees.length === 0) return;
@@ -162,6 +163,13 @@ function DashboardContent({ session }: { session: Identity }) {
                 );
               })}
           </div>
+        </div>
+      )}
+
+      {atRiskTasks.length > 0 && (
+        <div className="p-5 rounded-xl bg-slate-900 border border-red-500/40 shadow-lg shadow-slate-950/60">
+          <div className="flex items-center justify-between mb-3"><h3 className="text-sm font-semibold text-red-400">Tasks needing attention ({atRiskTasks.length})</h3><Link href="/tasks" className="text-xs text-indigo-400 hover:underline">Review tasks →</Link></div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">{atRiskTasks.slice(0, 6).map((task) => <div key={String(task.task_id ?? task.id)} className="flex items-center justify-between gap-3 p-3 rounded-lg bg-slate-950 border border-red-500/20 text-xs"><span className="font-medium text-white truncate">{String(task.title ?? "Untitled task")}</span><span className="shrink-0 px-2 py-0.5 rounded-full bg-red-950 text-red-300">{String(task.status ?? task.priority)}</span></div>)}</div>
         </div>
       )}
     </div>
