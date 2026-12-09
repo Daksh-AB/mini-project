@@ -16,7 +16,9 @@ export default function LoginPage() {
   useEffect(() => {
     if (getSavedSession()) {
       router.replace("/dashboard");
+      return;
     }
+    void fetch(`${API_BASE}/api/v1/health`).catch(() => {});
   }, [router]);
 
   async function handleLogin(e: FormEvent) {

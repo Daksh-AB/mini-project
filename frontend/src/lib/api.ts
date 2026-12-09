@@ -13,6 +13,8 @@ export const API_BASE =
     : (process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://127.0.0.1:8000");
 
 const SESSION_KEY = "task-app-session";
+const GET_CACHE = new Map<string, { data: unknown; ts: number }>();
+const CACHE_TTL_MS = 30_000;
 
 export function getSavedSession(): Identity | null {
   if (typeof window === "undefined") return null;
@@ -43,6 +45,18 @@ export async function apiFetch<T = unknown>(
   token: string,
   options: RequestInit = {}
 ): Promise<T> {
+  const method = (options.method ?? "GET").toUpperCase();
+  const cacheKey = `${token}:${path}`;
+
+  if (method === "GET") {
+    const cached = GET_CACHE.get(cacheKey);
+    if (cached && Date.now() - cached.ts < CACHE_TTL_MS) {
+      return cached.data as T;
+    }
+  } else {
+    GET_CACHE.clear();
+  }
+
   const headers = new Headers(options.headers);
   if (token) {
     headers.set("Authorization", `Bearer ${token}`);
@@ -72,5 +86,9 @@ export async function apiFetch<T = unknown>(
     throw new Error(detail);
   }
 
-  return (await response.json()) as T;
+  const data = (await response.json()) as T;
+  if (method === "GET") {
+    GET_CACHE.set(cacheKey, { data, ts: Date.now() });
+  }
+  return data;
 }
