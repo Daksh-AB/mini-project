@@ -7,7 +7,9 @@ type Identity = { username: string; role: string; must_change: boolean };
 type RecordItem = Record<string, string | number | null>;
 type Report = { period: string; summary: Record<string, number | null> };
 
-const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? "https://human-aware-task-allocation-api.onrender.com";
+const API_BASE = process.env.NODE_ENV === "production"
+  ? "/backend"
+  : (process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://127.0.0.1:8000");
 
 export default function Home() {
   const [username, setUsername] = useState("manager");
@@ -147,7 +149,11 @@ export default function Home() {
       const workspace = await loadWorkspace(result.access_token);
       await loadOperations(result.access_token, workspace.tasks, reportPeriod, result.role);
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Unable to sign in.");
+      if (caught instanceof TypeError) {
+        setError(`Unable to reach the API at ${API_BASE}. Check that the latest deployment is active.`);
+      } else {
+        setError(caught instanceof Error ? caught.message : "Unable to sign in.");
+      }
     } finally {
       setLoading(false);
     }

@@ -66,6 +66,9 @@ For a deployed API, pass its base URL:
 python scripts/smoke_test_api.py --base-url https://api.example.com
 ```
 
+The smoke test retries by default to allow a free hosting instance time to
+wake from sleep. Use `--attempts 1 --delay 0` for a single immediate check.
+
 The TypeScript frontend is in `frontend/`. After installing Node.js, run it
 from a new terminal with:
 
@@ -77,6 +80,8 @@ npm run dev
 
 It expects the API at `http://127.0.0.1:8000` by default. Copy
 `frontend/.env.example` to `frontend/.env.local` to point it at another API.
+In production, the Next.js frontend proxies `/backend/*` to the deployed API,
+so browser requests stay same-origin and do not depend on CORS configuration.
 
 The sidebar shows a runtime status check for the SQLite database and trained
 model artifact. A missing model is expected until the training command has been
