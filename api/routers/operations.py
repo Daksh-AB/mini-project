@@ -1,4 +1,8 @@
+import csv
+import io
+
 from fastapi import APIRouter, Depends, HTTPException
+from fastapi.responses import Response
 
 from api.schemas import AssignmentCreate, ReallocationApproval
 from api.security import require_manager, require_user
@@ -73,6 +77,39 @@ def report(period: str, current_user: dict = Depends(require_user)) -> dict:
         return build_report(connection, normalized)
     finally:
         connection.close()
+
+
+@router.get("/reports/{period}/csv", response_class=Response)
+def report_csv(period: str, current_user: dict = Depends(require_user)) -> Response:
+    del current_user
+    normalized = period.title()
+    if normalized not in PERIODS:
+        raise HTTPException(status_code=422, detail=f"Period must be one of: {', '.join(PERIODS)}")
+    connection = get_connection()
+    try:
+        report_data = build_report(connection, normalized)
+    finally:
+        connection.close()
+
+    rows = []
+    for section in ("summary", "assignments", "reallocations", "disturbances", "predictions"):
+        values = report_data[section]
+        values = [values] if isinstance(values, dict) else values
+        rows.extend({"section": section, **{key: _csv_value(value) for key, value in row.items()}} for row in values)
+    fieldnames = sorted({key for row in rows for key in row})
+    output = io.StringIO()
+    writer = csv.DictWriter(output, fieldnames=fieldnames, extrasaction="ignore")
+    writer.writeheader()
+    writer.writerows(rows)
+    return Response(
+        content=output.getvalue(),
+        media_type="text/csv",
+        headers={"Content-Disposition": f'attachment; filename="{normalized.lower()}-report.csv"'},
+    )
+
+
+def _csv_value(value):
+    return value.isoformat() if hasattr(value, "isoformat") else value
 
 
 @router.get("/predictions/history")

@@ -58,6 +58,7 @@ class ApiTests(unittest.TestCase):
         self.assertIn("/api/v1/tasks/{task_id}", paths)
         self.assertIn("/api/v1/tasks/{task_id}/status", paths)
         self.assertIn("/api/v1/reports/{period}", paths)
+        self.assertIn("/api/v1/reports/{period}/csv", paths)
         self.assertIn("/api/v1/allocation/recommendations/{task_id}", paths)
         self.assertIn("/api/v1/allocation/assign", paths)
         self.assertIn("/api/v1/reallocation/affected", paths)

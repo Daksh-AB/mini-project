@@ -227,6 +227,21 @@ export default function Home() {
     if (response.ok) setReport(await response.json());
   }
 
+  async function downloadReport() {
+    const response = await fetch(`${API_BASE}/api/v1/reports/${reportPeriod}/csv`, { headers: { Authorization: `Bearer ${token}` } });
+    if (!response.ok) {
+      setNotice("Unable to download the report.");
+      return;
+    }
+    const blob = await response.blob();
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = `${reportPeriod.toLowerCase()}-report.csv`;
+    link.click();
+    URL.revokeObjectURL(link.href);
+    setNotice("Report downloaded.");
+  }
+
   async function handleEmployeeSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     try {
@@ -298,7 +313,7 @@ export default function Home() {
           <CreateCard title="Add task" onSubmit={handleTaskSubmit} fields={<><input required className="rounded-xl border border-[#d9d5cc] p-3" placeholder="Task title" value={taskTitle} onChange={(event) => setTaskTitle(event.target.value)} /><input required className="rounded-xl border border-[#d9d5cc] p-3" placeholder="Required skills" value={taskSkills} onChange={(event) => setTaskSkills(event.target.value)} /><input required min="0.1" step="0.1" type="number" className="rounded-xl border border-[#d9d5cc] p-3" placeholder="Estimated hours" value={taskHours} onChange={(event) => setTaskHours(event.target.value)} /></>} />
         </section>}
         <section className="mt-8 grid gap-6 lg:grid-cols-3">
-          <ReportCard report={report} period={reportPeriod} onPeriodChange={changeReportPeriod} predictionCount={predictionCount} />
+          <ReportCard report={report} period={reportPeriod} onPeriodChange={changeReportPeriod} onDownload={downloadReport} predictionCount={predictionCount} />
           <DataCard title="Top recommendation" items={recommendations.slice(0, 1)} primaryKey="name" secondaryKey="total_score" empty="Create a task to see recommendations." />
           <Metric label="Prediction history" value={predictionCount} />
         </section>
@@ -337,9 +352,9 @@ function Metric({ label, value }: { label: string; value: string | number }) {
   return <div className="rounded-2xl bg-white p-5 shadow-sm"><p className="text-sm text-[#617684]">{label}</p><p className="mt-2 text-3xl font-bold">{value}</p></div>;
 }
 
-function ReportCard({ report, period, onPeriodChange, predictionCount }: { report: Report | null; period: string; onPeriodChange: (period: string) => void; predictionCount: number }) {
+function ReportCard({ report, period, onPeriodChange, onDownload, predictionCount }: { report: Report | null; period: string; onPeriodChange: (period: string) => void; onDownload: () => void; predictionCount: number }) {
   const summary = report?.summary ?? {};
-  return <div className="rounded-2xl bg-white p-6 shadow-sm"><div className="flex items-start justify-between gap-3"><div><p className="text-sm text-[#617684]">Operational report</p><h2 className="text-xl font-bold">{period} activity</h2></div><select className="rounded-lg border border-[#d9d5cc] p-2 text-sm" value={period} onChange={(event) => onPeriodChange(event.target.value)}><option>Weekly</option><option>Monthly</option><option>Quarterly</option></select></div><div className="mt-5 grid grid-cols-2 gap-3"><MiniMetric label="Assignments" value={summary.assignments ?? 0} /><MiniMetric label="Disturbances" value={summary.disturbances ?? 0} /><MiniMetric label="Reallocations" value={summary.reallocations ?? 0} /><MiniMetric label="Predictions" value={predictionCount} /></div></div>;
+  return <div className="rounded-2xl bg-white p-6 shadow-sm"><div className="flex items-start justify-between gap-3"><div><p className="text-sm text-[#617684]">Operational report</p><h2 className="text-xl font-bold">{period} activity</h2></div><select className="rounded-lg border border-[#d9d5cc] p-2 text-sm" value={period} onChange={(event) => onPeriodChange(event.target.value)}><option>Weekly</option><option>Monthly</option><option>Quarterly</option></select></div><div className="mt-5 grid grid-cols-2 gap-3"><MiniMetric label="Assignments" value={summary.assignments ?? 0} /><MiniMetric label="Disturbances" value={summary.disturbances ?? 0} /><MiniMetric label="Reallocations" value={summary.reallocations ?? 0} /><MiniMetric label="Predictions" value={predictionCount} /></div><button className="mt-5 rounded-xl border border-[#0f766e] px-4 py-2 text-sm font-bold text-[#0f766e] hover:bg-[#ecfdf5]" type="button" onClick={onDownload}>Download CSV</button></div>;
 }
 
 function MiniMetric({ label, value }: { label: string; value: number }) {
