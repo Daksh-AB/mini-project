@@ -35,3 +35,5 @@ jobs:
         run: npm ci
       - name: Type-check frontend
         run: npx tsc --noEmit --pretty false
+      - name: Build frontend
+        run: npm run build
