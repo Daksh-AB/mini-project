@@ -10,3 +10,5 @@ services:
         sync: false
       - key: TASK_APP_PASSWORD
         sync: false
+      - key: DATABASE_URL
+        sync: false
