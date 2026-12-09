@@ -4,7 +4,7 @@ from api.schemas import EmployeeCreate
 from api.security import require_manager, require_user
 from api.serializers import records
 from database import get_connection
-from modules.employees import add_employee, get_all_employees
+from modules.employees import add_employee, delete_employee, get_all_employees
 
 
 router = APIRouter(prefix="/employees", tags=["employees"])
@@ -29,3 +29,11 @@ def create_employee(payload: EmployeeCreate, current_user: dict = Depends(requir
         return records([employee])[0]
     finally:
         connection.close()
+
+
+@router.delete("/{employee_id}")
+def remove_employee(employee_id: int, current_user: dict = Depends(require_manager)) -> dict:
+    del current_user
+    if not delete_employee(employee_id):
+        raise HTTPException(status_code=409, detail="Employee could not be deleted; remove active assignments first.")
+    return {"success": True, "employee_id": employee_id}

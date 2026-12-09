@@ -151,6 +151,21 @@ export default function Home() {
     }
   }
 
+  async function deleteRecord(path: string, label: string) {
+    try {
+      const response = await fetch(`${API_BASE}${path}`, { method: "DELETE", headers: { Authorization: `Bearer ${token}` } });
+      if (!response.ok) {
+        const result = await response.json().catch(() => ({}));
+        throw new Error(result.detail ?? `Unable to delete ${label}.`);
+      }
+      const workspace = await loadWorkspace(token);
+      await loadOperations(token, workspace.tasks);
+      setNotice(`${label} deleted.`);
+    } catch (caught) {
+      setNotice(caught instanceof Error ? caught.message : `Unable to delete ${label}.`);
+    }
+  }
+
   async function handleLogin(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setLoading(true);
@@ -276,6 +291,7 @@ export default function Home() {
           <DataCard title="Team" items={employees} primaryKey="name" secondaryKey="availability" empty="No employees yet." />
           <DataCard title="Tasks" items={tasks} primaryKey="title" secondaryKey="status" empty="No tasks yet." />
         </section>
+        {identity.role === "manager" && <DeleteActions employees={employees} tasks={tasks} onDelete={deleteRecord} />}
         {identity.role === "manager" && <TaskActions tasks={tasks} onComplete={completeTask} />}
         {identity.role === "manager" && <section className="mt-8 grid gap-6 lg:grid-cols-2">
           <CreateCard title="Add employee" onSubmit={handleEmployeeSubmit} fields={<><input required className="rounded-xl border border-[#d9d5cc] p-3" placeholder="Name" value={employeeName} onChange={(event) => setEmployeeName(event.target.value)} /><input required className="rounded-xl border border-[#d9d5cc] p-3" placeholder="Skills, comma separated" value={employeeSkills} onChange={(event) => setEmployeeSkills(event.target.value)} /></>} />
@@ -303,6 +319,10 @@ function CreateCard({ title, fields, onSubmit }: { title: string; fields: ReactN
 function TaskActions({ tasks, onComplete }: { tasks: RecordItem[]; onComplete: (taskId: number) => void }) {
   const openTasks = tasks.filter((task) => task.status !== "Completed");
   return <section className="mt-8 rounded-2xl bg-white p-6 shadow-sm"><h2 className="text-xl font-bold">Task actions</h2>{openTasks.length === 0 ? <p className="mt-3 text-[#617684]">No open tasks.</p> : <div className="mt-4 grid gap-3">{openTasks.slice(0, 8).map((task) => <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[#f7f5f0] p-3" key={String(task.task_id)}><div><p className="font-semibold">{String(task.title ?? "Untitled task")}</p><p className="text-sm text-[#617684]">{String(task.status ?? "Pending")}</p></div><button className="rounded-lg bg-[#0f766e] px-3 py-2 text-sm font-bold text-white hover:bg-[#0b625c]" type="button" onClick={() => onComplete(Number(task.task_id))}>Mark completed</button></div>)}</div>}</section>;
+}
+
+function DeleteActions({ employees, tasks, onDelete }: { employees: RecordItem[]; tasks: RecordItem[]; onDelete: (path: string, label: string) => void }) {
+  return <section className="mt-8 rounded-2xl border border-red-100 bg-white p-6 shadow-sm"><h2 className="text-xl font-bold">Delete records</h2><p className="mt-2 text-sm text-[#617684]">Deletion is blocked when a record still has related assignments.</p><div className="mt-4 grid gap-3 md:grid-cols-2">{employees.slice(0, 8).map((employee) => <button className="flex items-center justify-between rounded-xl border border-red-100 p-3 text-left hover:bg-red-50" type="button" key={`employee-${String(employee.employee_id)}`} onClick={() => { if (window.confirm(`Delete ${String(employee.name)}?`)) onDelete(`/api/v1/employees/${String(employee.employee_id)}`, "Employee"); }}><span>{String(employee.name)}</span><span className="text-sm font-semibold text-red-700">Delete</span></button>)}{tasks.slice(0, 8).map((task) => <button className="flex items-center justify-between rounded-xl border border-red-100 p-3 text-left hover:bg-red-50" type="button" key={`task-${String(task.task_id)}`} onClick={() => { if (window.confirm(`Delete ${String(task.title)}?`)) onDelete(`/api/v1/tasks/${String(task.task_id)}`, "Task"); }}><span>{String(task.title)}</span><span className="text-sm font-semibold text-red-700">Delete</span></button>)}</div></section>;
 }
 
 function ActionCard({ title, description, actionLabel, onAction, disabled }: { title: string; description: string; actionLabel: string; onAction: () => void; disabled: boolean }) {
