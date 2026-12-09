@@ -84,6 +84,12 @@ function EmployeesContent({ session }: { session: Identity }) {
   const isManager = session.role === "manager";
   const visibleEmployees = employees.filter((employee) => `${employee.name ?? ""} ${employee.skills ?? ""}`.toLowerCase().includes(search.toLowerCase()));
 
+  function exportEmployees() {
+    const headers = ["employee_id", "name", "skills", "availability", "current_workload", "max_capacity"];
+    const csv = [headers.join(","), ...visibleEmployees.map((employee) => headers.map((key) => JSON.stringify(employee[key] ?? "")).join(","))].join("\n");
+    const link = document.createElement("a"); link.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); link.download = "employees.csv"; link.click(); URL.revokeObjectURL(link.href);
+  }
+
   return (
     <div className="space-y-6">
       {notice && <div className="p-3 rounded-lg bg-emerald-950/60 border border-emerald-800 text-xs text-emerald-200">{notice}</div>}
@@ -110,7 +116,7 @@ function EmployeesContent({ session }: { session: Identity }) {
       )}
 
       <div className="rounded-xl bg-slate-900 border border-slate-800 overflow-x-auto">
-        <div className="p-3 border-b border-slate-800"><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search employees or skills..." className="w-full md:w-96 px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-sm text-white" /></div>
+        <div className="p-3 border-b border-slate-800 flex flex-wrap gap-2"><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search employees or skills..." className="flex-1 min-w-[220px] px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-sm text-white" /><button type="button" onClick={exportEmployees} className="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-indigo-300 cursor-pointer">Export CSV</button></div>
         <table className="w-full text-left text-sm">
           <thead className="border-b border-slate-800 text-xs text-slate-400">
             <tr>
