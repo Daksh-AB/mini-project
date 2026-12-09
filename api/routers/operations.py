@@ -4,12 +4,26 @@ import io
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import Response
 
-from api.schemas import AssignmentCreate, ReallocationApproval
+from api.schemas import (
+    AssignmentCreate,
+    DisturbanceCreate,
+    DisturbanceUpdate,
+    PredictionCreate,
+    ReallocationApproval,
+    UserCreate,
+)
 from api.security import require_manager, require_user
 from api.serializers import records
 from database import get_connection
 from modules.allocation import assign_task, get_recommendations
-from modules.prediction_history import get_prediction_records
+from modules.disturbances import (
+    get_all_disturbances,
+    report_task_delay,
+    report_unavailability,
+    report_workload_overload,
+)
+from modules.prediction import predict_completion_time
+from modules.prediction_history import get_prediction_records, record_prediction
 from modules.reallocation import (
     approve_reallocation,
     get_affected_assignments,
@@ -116,3 +130,229 @@ def _csv_value(value):
 def prediction_history(current_user: dict = Depends(require_user)) -> list[dict]:
     del current_user
     return records(get_prediction_records())
+
+
+@router.post("/predictions")
+def create_prediction(payload: PredictionCreate, current_user: dict = Depends(require_user)) -> dict:
+    del current_user
+    connection = get_connection()
+    try:
+        cursor = connection.cursor()
+        cursor.execute(
+            "SELECT id, title, required_skills, priority, estimated_hours, task_complexity FROM tasks WHERE id = ?",
+            (payload.task_id,),
+        )
+        task_row = cursor.fetchone()
+        if not task_row:
+            raise HTTPException(status_code=404, detail="Task not found")
+
+        cursor.execute(
+            "SELECT id, name, skills, max_capacity, current_workload, experience_years, historical_performance FROM employees WHERE id = ?",
+            (payload.employee_id,),
+        )
+        emp_row = cursor.fetchone()
+        if not emp_row:
+            raise HTTPException(status_code=404, detail="Employee not found")
+
+        req_skills = {s.strip().lower() for s in (task_row[2] or "").split(",") if s.strip()}
+        emp_skills = {s.strip().lower() for s in (emp_row[2] or "").split(",") if s.strip()}
+        required_skill_count = len(req_skills)
+        skill_match_ratio = (
+            len(req_skills & emp_skills) / required_skill_count if required_skill_count > 0 else 1.0
+        )
+        max_cap = float(emp_row[3] or 0)
+        cur_work = float(emp_row[4] or 0)
+        workload_ratio = cur_work / max_cap if max_cap > 0 else 1.0
+
+        inputs = {
+            "estimated_hours": float(task_row[4]),
+            "priority": task_row[3],
+            "workload_ratio": round(workload_ratio, 3),
+            "required_skill_count": required_skill_count,
+            "task_complexity": float(task_row[5] or 3),
+            "experience_years": float(emp_row[5] or 0),
+            "skill_match_ratio": round(skill_match_ratio, 3),
+            "historical_performance": float(emp_row[6] or 1.0),
+        }
+        predicted_hours = float(predict_completion_time(**inputs))
+        if payload.save:
+            record_prediction(
+                payload.task_id,
+                payload.employee_id,
+                "v1",
+                predicted_hours,
+                inputs,
+                conn=connection,
+            )
+            connection.commit()
+    finally:
+        connection.close()
+
+    return {
+        "task_id": payload.task_id,
+        "employee_id": payload.employee_id,
+        "predicted_hours": round(predicted_hours, 2),
+        "factors": inputs,
+        "saved": payload.save,
+    }
+
+
+@router.get("/disturbances")
+def list_disturbances(current_user: dict = Depends(require_user)) -> list[dict]:
+    del current_user
+    return records(get_all_disturbances())
+
+
+@router.post("/disturbances")
+def create_disturbance(payload: DisturbanceCreate, current_user: dict = Depends(require_manager)) -> dict:
+    del current_user
+    if payload.disturbance_type == "unavailability":
+        if payload.employee_id is None:
+            raise HTTPException(status_code=422, detail="employee_id is required for unavailability")
+        success, message = report_unavailability(payload.employee_id, payload.description)
+    elif payload.disturbance_type == "workload_overload":
+        if payload.employee_id is None or payload.new_workload is None:
+            raise HTTPException(status_code=422, detail="employee_id and new_workload are required for workload_overload")
+        success, message = report_workload_overload(payload.employee_id, payload.new_workload, payload.description)
+    else:
+        if payload.task_id is None:
+            raise HTTPException(status_code=422, detail="task_id is required for task_delay")
+        success, message = report_task_delay(payload.task_id, payload.description)
+
+    if not success:
+        raise HTTPException(status_code=400, detail=message)
+    return {"success": True, "message": message}
+
+
+@router.put("/disturbances/{disturbance_id}")
+def update_disturbance(
+    disturbance_id: int,
+    payload: DisturbanceUpdate,
+    current_user: dict = Depends(require_manager),
+) -> dict:
+    del current_user
+    updates = []
+    params = []
+    if payload.status is not None:
+        updates.append("status = ?")
+        params.append(payload.status)
+    if payload.description is not None:
+        updates.append("description = ?")
+        params.append(payload.description)
+    if not updates:
+        raise HTTPException(status_code=422, detail="At least one field (status or description) must be provided")
+
+    connection = get_connection()
+    try:
+        cursor = connection.cursor()
+        params.append(disturbance_id)
+        cursor.execute(f"UPDATE disturbances SET {', '.join(updates)} WHERE id = ?", tuple(params))
+        if cursor.rowcount == 0:
+            raise HTTPException(status_code=404, detail="Disturbance not found")
+        connection.commit()
+    finally:
+        connection.close()
+    return {"success": True, "message": "Disturbance updated"}
+
+
+@router.delete("/disturbances/{disturbance_id}")
+def delete_disturbance(disturbance_id: int, current_user: dict = Depends(require_manager)) -> dict:
+    del current_user
+    connection = get_connection()
+    try:
+        cursor = connection.cursor()
+        cursor.execute("DELETE FROM disturbances WHERE id = ?", (disturbance_id,))
+        if cursor.rowcount == 0:
+            raise HTTPException(status_code=404, detail="Disturbance not found")
+        connection.commit()
+    finally:
+        connection.close()
+    return {"success": True, "message": "Disturbance deleted"}
+
+
+@router.get("/users")
+def list_users(current_user: dict = Depends(require_manager)) -> list[dict]:
+    del current_user
+    connection = get_connection()
+    try:
+        cursor = connection.cursor()
+        cursor.execute("SELECT username, role, must_change, created_at FROM users ORDER BY username")
+        rows = cursor.fetchall()
+    finally:
+        connection.close()
+    return [
+        {
+            "username": row[0],
+            "role": row[1],
+            "must_change": bool(row[2]),
+            "created_at": _csv_value(row[3]),
+        }
+        for row in rows
+    ]
+
+
+@router.post("/users")
+def create_user(payload: UserCreate, current_user: dict = Depends(require_manager)) -> dict:
+    del current_user
+    from modules.auth import _hash_password
+
+    connection = get_connection()
+    try:
+        cursor = connection.cursor()
+        cursor.execute("SELECT 1 FROM users WHERE username = ?", (payload.username,))
+        if cursor.fetchone():
+            raise HTTPException(status_code=409, detail="Username already exists")
+        cursor.execute(
+            "INSERT INTO users (username, password_hash, role, must_change) VALUES (?, ?, ?, ?)",
+            (payload.username, _hash_password(payload.password), payload.role, 0),
+        )
+        connection.commit()
+    finally:
+        connection.close()
+    return {"success": True, "username": payload.username, "role": payload.role}
+
+
+@router.delete("/users/{username}")
+def delete_user(username: str, current_user: dict = Depends(require_manager)) -> dict:
+    if username == current_user.get("username"):
+        raise HTTPException(status_code=400, detail="Cannot delete the currently logged-in user")
+    connection = get_connection()
+    try:
+        cursor = connection.cursor()
+        cursor.execute("DELETE FROM users WHERE username = ?", (username,))
+        if cursor.rowcount == 0:
+            raise HTTPException(status_code=404, detail="User not found")
+        connection.commit()
+    finally:
+        connection.close()
+    return {"success": True, "message": f"User {username} deleted"}
+
+
+@router.get("/audit")
+def get_audit(current_user: dict = Depends(require_manager)) -> dict:
+    del current_user
+    connection = get_connection()
+    try:
+        cursor = connection.cursor()
+        cursor.execute("SELECT id, task_id, employee_id, assigned_at FROM assignments ORDER BY assigned_at DESC LIMIT 50")
+        assignments = [
+            {"id": r[0], "task_id": r[1], "employee_id": r[2], "assigned_at": _csv_value(r[3])}
+            for r in cursor.fetchall()
+        ]
+        cursor.execute(
+            "SELECT id, task_id, old_employee_id, new_employee_id, reason, reallocated_at FROM reallocation_history ORDER BY reallocated_at DESC LIMIT 50"
+        )
+        reallocations = [
+            {
+                "id": r[0],
+                "task_id": r[1],
+                "old_employee_id": r[2],
+                "new_employee_id": r[3],
+                "reason": r[4],
+                "reallocated_at": _csv_value(r[5]),
+            }
+            for r in cursor.fetchall()
+        ]
+    finally:
+        connection.close()
+    return {"assignments": assignments, "reallocations": reallocations}

@@ -1,0 +1,189 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import type { FormEvent } from "react";
+
+import AppShell from "@/components/AppShell";
+import { apiFetch, type Identity, type RecordItem } from "@/lib/api";
+
+function EmployeesContent({ session }: { session: Identity }) {
+  const [employees, setEmployees] = useState<RecordItem[]>([]);
+  const [name, setName] = useState("");
+  const [skills, setSkills] = useState("");
+  const [maxCapacity, setMaxCapacity] = useState("40");
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [editName, setEditName] = useState("");
+  const [editSkills, setEditSkills] = useState("");
+  const [notice, setNotice] = useState("");
+  const [error, setError] = useState("");
+
+  async function loadEmployees() {
+    try {
+      const data = await apiFetch<RecordItem[]>("/api/v1/employees", session.access_token);
+      setEmployees(data);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to load employees");
+    }
+  }
+
+  useEffect(() => {
+    void loadEmployees();
+  }, [session.access_token]);
+
+  async function handleAdd(e: FormEvent) {
+    e.preventDefault();
+    setError("");
+    setNotice("");
+    try {
+      await apiFetch("/api/v1/employees", session.access_token, {
+        method: "POST",
+        body: JSON.stringify({
+          name,
+          skills,
+          max_capacity: Number(maxCapacity) || 40,
+        }),
+      });
+      setName("");
+      setSkills("");
+      setNotice("Employee added.");
+      await loadEmployees();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to add employee");
+    }
+  }
+
+  async function handleSaveEdit(id: number) {
+    setError("");
+    setNotice("");
+    try {
+      await apiFetch(`/api/v1/employees/${id}/details`, session.access_token, {
+        method: "PUT",
+        body: JSON.stringify({ name: editName, skills: editSkills }),
+      });
+      setEditingId(null);
+      setNotice("Employee updated.");
+      await loadEmployees();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to update employee");
+    }
+  }
+
+  async function handleDelete(id: number) {
+    setError("");
+    setNotice("");
+    try {
+      await apiFetch(`/api/v1/employees/${id}`, session.access_token, { method: "DELETE" });
+      setNotice("Employee deleted.");
+      await loadEmployees();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to delete employee");
+    }
+  }
+
+  const isManager = session.role === "manager";
+
+  return (
+    <div className="space-y-6">
+      {notice && <div className="p-3 rounded-lg bg-emerald-950/60 border border-emerald-800 text-xs text-emerald-200">{notice}</div>}
+      {error && <div className="p-3 rounded-lg bg-red-950/60 border border-red-800 text-xs text-red-200">{error}</div>}
+
+      {isManager && (
+        <form onSubmit={handleAdd} className="p-5 rounded-xl bg-slate-900 border border-slate-800 grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
+          <div>
+            <label className="block text-xs text-slate-400 mb-1">Name</label>
+            <input value={name} onChange={(e) => setName(e.target.value)} required className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-sm text-white" />
+          </div>
+          <div>
+            <label className="block text-xs text-slate-400 mb-1">Skills (comma-separated)</label>
+            <input value={skills} onChange={(e) => setSkills(e.target.value)} required className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-sm text-white" />
+          </div>
+          <div>
+            <label className="block text-xs text-slate-400 mb-1">Max Capacity (hrs)</label>
+            <input type="number" value={maxCapacity} onChange={(e) => setMaxCapacity(e.target.value)} className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-sm text-white" />
+          </div>
+          <button type="submit" className="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-sm font-semibold text-white cursor-pointer">
+            Add Employee
+          </button>
+        </form>
+      )}
+
+      <div className="rounded-xl bg-slate-900 border border-slate-800 overflow-x-auto">
+        <table className="w-full text-left text-sm">
+          <thead className="border-b border-slate-800 text-xs text-slate-400">
+            <tr>
+              <th className="p-3">ID</th>
+              <th className="p-3">Name</th>
+              <th className="p-3">Skills</th>
+              <th className="p-3">Availability</th>
+              <th className="p-3">Workload</th>
+              {isManager && <th className="p-3">Actions</th>}
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-800">
+            {employees.map((emp) => {
+              const id = Number(emp.id);
+              const isEditing = editingId === id;
+              return (
+                <tr key={id}>
+                  <td className="p-3 text-slate-400">{id}</td>
+                  <td className="p-3 font-medium text-white">
+                    {isEditing ? (
+                      <input value={editName} onChange={(e) => setEditName(e.target.value)} className="px-2 py-1 rounded bg-slate-950 border border-slate-700 text-sm text-white" />
+                    ) : (
+                      String(emp.name ?? "")
+                    )}
+                  </td>
+                  <td className="p-3 text-slate-300">
+                    {isEditing ? (
+                      <input value={editSkills} onChange={(e) => setEditSkills(e.target.value)} className="px-2 py-1 rounded bg-slate-950 border border-slate-700 text-sm text-white" />
+                    ) : (
+                      String(emp.skills ?? "")
+                    )}
+                  </td>
+                  <td className="p-3 text-slate-300">{String(emp.availability ?? "Available")}</td>
+                  <td className="p-3 text-slate-300">
+                    {Number(emp.current_workload ?? 0)} / {Number(emp.max_capacity ?? 40)} hrs
+                  </td>
+                  {isManager && (
+                    <td className="p-3 space-x-2">
+                      {isEditing ? (
+                        <>
+                          <button onClick={() => handleSaveEdit(id)} className="text-xs text-emerald-400 hover:underline cursor-pointer">Save</button>
+                          <button onClick={() => setEditingId(null)} className="text-xs text-slate-400 hover:underline cursor-pointer">Cancel</button>
+                        </>
+                      ) : (
+                        <>
+                          <button
+                            onClick={() => {
+                              setEditingId(id);
+                              setEditName(String(emp.name ?? ""));
+                              setEditSkills(String(emp.skills ?? ""));
+                            }}
+                            className="text-xs text-indigo-400 hover:underline cursor-pointer"
+                          >
+                            Edit
+                          </button>
+                          <button onClick={() => handleDelete(id)} className="text-xs text-red-400 hover:underline cursor-pointer">
+                            Delete
+                          </button>
+                        </>
+                      )}
+                    </td>
+                  )}
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+export default function EmployeesPage() {
+  return (
+    <AppShell title="Employees" subtitle="Manage team members, skills, and capacity">
+      {(session) => <EmployeesContent session={session} />}
+    </AppShell>
+  );
+}

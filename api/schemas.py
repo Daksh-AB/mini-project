@@ -51,3 +51,28 @@ class ReallocationApproval(BaseModel):
     old_employee_id: int = Field(gt=0)
     new_employee_id: int = Field(gt=0)
     reason: str = Field(default="Manager-approved reallocation", max_length=1000)
+
+
+class DisturbanceCreate(BaseModel):
+    disturbance_type: Literal["unavailability", "workload_overload", "task_delay"]
+    employee_id: int | None = Field(default=None, gt=0)
+    task_id: int | None = Field(default=None, gt=0)
+    new_workload: float | None = Field(default=None, ge=0)
+    description: str = Field(min_length=1, max_length=1000)
+
+
+class DisturbanceUpdate(BaseModel):
+    status: Literal["Active", "Resolved"] | None = None
+    description: str | None = Field(default=None, min_length=1, max_length=1000)
+
+
+class PredictionCreate(BaseModel):
+    task_id: int = Field(gt=0)
+    employee_id: int = Field(gt=0)
+    save: bool = True
+
+
+class UserCreate(BaseModel):
+    username: str = Field(min_length=1, max_length=32)
+    password: str = Field(min_length=6, max_length=256)
+    role: Literal["manager", "viewer"] = "viewer"

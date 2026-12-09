@@ -1,0 +1,132 @@
+"use client";
+
+import { useEffect, useState } from "react";
+
+import AppShell from "@/components/AppShell";
+import { apiFetch, type Identity, type RecordItem } from "@/lib/api";
+
+function AllocationContent({ session }: { session: Identity }) {
+  const [tasks, setTasks] = useState<RecordItem[]>([]);
+  const [selectedTaskId, setSelectedTaskId] = useState("");
+  const [recommendations, setRecommendations] = useState<RecordItem[]>([]);
+  const [notice, setNotice] = useState("");
+  const [error, setError] = useState("");
+
+  async function loadTasks() {
+    try {
+      const data = await apiFetch<RecordItem[]>("/api/v1/tasks", session.access_token);
+      const pending = data.filter((t) => t.status === "Pending");
+      setTasks(pending);
+      if (pending.length > 0 && !selectedTaskId) {
+        setSelectedTaskId(String(pending[0].id));
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to load tasks");
+    }
+  }
+
+  useEffect(() => {
+    void loadTasks();
+  }, [session.access_token]);
+
+  useEffect(() => {
+    if (!selectedTaskId) {
+      setRecommendations([]);
+      return;
+    }
+    apiFetch<RecordItem[]>(`/api/v1/allocation/recommendations/${selectedTaskId}`, session.access_token)
+      .then(setRecommendations)
+      .catch((err) => setError(err instanceof Error ? err.message : "Failed to load recommendations"));
+  }, [selectedTaskId, session.access_token]);
+
+  async function handleAssign(employeeId: number) {
+    setError("");
+    setNotice("");
+    try {
+      const res = await apiFetch<{ message: string }>("/api/v1/allocation/assign", session.access_token, {
+        method: "POST",
+        body: JSON.stringify({ task_id: Number(selectedTaskId), employee_id: employeeId }),
+      });
+      setNotice(res.message || "Task assigned.");
+      setSelectedTaskId("");
+      await loadTasks();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to assign task");
+    }
+  }
+
+  return (
+    <div className="space-y-6">
+      {notice && <div className="p-3 rounded-lg bg-emerald-950/60 border border-emerald-800 text-xs text-emerald-200">{notice}</div>}
+      {error && <div className="p-3 rounded-lg bg-red-950/60 border border-red-800 text-xs text-red-200">{error}</div>}
+
+      <div className="p-5 rounded-xl bg-slate-900 border border-slate-800">
+        <label className="block text-xs text-slate-400 mb-2">Select Pending Task</label>
+        <select
+          value={selectedTaskId}
+          onChange={(e) => setSelectedTaskId(e.target.value)}
+          className="w-full md:w-96 px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-sm text-white"
+        >
+          {tasks.length === 0 && <option value="">No pending tasks</option>}
+          {tasks.map((t) => (
+            <option key={String(t.id)} value={String(t.id)}>
+              #{String(t.id)} — {String(t.title)} ({String(t.priority)})
+            </option>
+          ))}
+        </select>
+      </div>
+
+      <div className="rounded-xl bg-slate-900 border border-slate-800 overflow-x-auto">
+        <table className="w-full text-left text-sm">
+          <thead className="border-b border-slate-800 text-xs text-slate-400">
+            <tr>
+              <th className="p-3">Employee</th>
+              <th className="p-3">Score</th>
+              <th className="p-3">Skill Match</th>
+              <th className="p-3">Workload</th>
+              {session.role === "manager" && <th className="p-3">Action</th>}
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-800">
+            {recommendations.map((rec) => {
+              const empId = Number(rec.employee_id);
+              return (
+                <tr key={empId}>
+                  <td className="p-3 font-medium text-white">{String(rec.name ?? rec.employee_name ?? empId)}</td>
+                  <td className="p-3 text-indigo-300 font-semibold">{Number(rec.score ?? 0).toFixed(2)}</td>
+                  <td className="p-3 text-slate-300">{String(rec.skill_match ?? "-")}</td>
+                  <td className="p-3 text-slate-300">{String(rec.current_workload ?? "-")} / {String(rec.max_capacity ?? "-")}</td>
+                  {session.role === "manager" && (
+                    <td className="p-3">
+                      <button
+                        onClick={() => handleAssign(empId)}
+                        className="px-3 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white cursor-pointer"
+                      >
+                        Assign
+                      </button>
+                    </td>
+                  )}
+                </tr>
+              );
+            })}
+            {recommendations.length === 0 && (
+              <tr>
+                <td colSpan={5} className="p-4 text-center text-xs text-slate-500">
+                  No recommendations available.
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+export default function AllocationPage() {
+  return (
+    <AppShell title="Task Allocation" subtitle="Ranked employee recommendations for pending tasks">
+      {(session) => <AllocationContent session={session} />}
+    </AppShell>
+  );
+}
