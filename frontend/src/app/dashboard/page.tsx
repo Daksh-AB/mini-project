@@ -11,6 +11,8 @@ function DashboardContent({ session }: { session: Identity }) {
   const [tasks, setTasks] = useState<RecordItem[]>([]);
   const [disturbances, setDisturbances] = useState<RecordItem[]>([]);
   const [health, setHealth] = useState<{ database?: boolean; model?: boolean; ready?: boolean } | null>(null);
+  const [simulating, setSimulating] = useState(false);
+  const [simNotice, setSimNotice] = useState("");
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -34,8 +36,43 @@ function DashboardContent({ session }: { session: Identity }) {
   const completedTasks = tasks.filter((t) => t.status === "Completed").length;
   const activeDisturbances = disturbances.filter((d) => d.status !== "Resolved").length;
 
+  async function handleSimulateDisturbance() {
+    if (employees.length === 0) return;
+    setSimulating(true);
+    setSimNotice("");
+    setError("");
+    try {
+      const targetEmp = employees[0];
+      const empId = Number(targetEmp.employee_id ?? targetEmp.id);
+      await apiFetch("/api/v1/disturbances", session.access_token, {
+        method: "POST",
+        body: JSON.stringify({
+          disturbance_type: "workload_overload",
+          employee_id: empId,
+          new_workload: Number(targetEmp.max_capacity ?? 40) + 12,
+          description: "Live demo: sudden sprint overload simulation",
+        }),
+      });
+      const updatedDists = await apiFetch<RecordItem[]>("/api/v1/disturbances", session.access_token);
+      setDisturbances(updatedDists);
+      setSimNotice(`Simulated overload on ${String(targetEmp.name ?? empId)}. Open Reallocation to review AI replacements!`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Simulation failed");
+    } finally {
+      setSimulating(false);
+    }
+  }
+
   return (
     <div className="space-y-6">
+      {simNotice && (
+        <div className="p-3 rounded-lg bg-indigo-950/60 border border-indigo-700 text-xs text-indigo-200 flex items-center justify-between gap-2">
+          <span>{simNotice}</span>
+          <Link href="/reallocation" className="px-2.5 py-1 rounded bg-indigo-600 text-white font-semibold shrink-0">
+            Go to Reallocation
+          </Link>
+        </div>
+      )}
       {error && (
         <div className="p-3 rounded-lg bg-red-950/60 border border-red-800 text-sm text-red-200">
           {error}
@@ -63,19 +100,30 @@ function DashboardContent({ session }: { session: Identity }) {
         </div>
       </div>
 
-      <div className="p-5 rounded-xl bg-slate-900 border border-slate-800">
-        <h3 className="text-sm font-semibold text-white mb-3">System Health</h3>
-        <div className="flex flex-wrap gap-3 text-xs">
-          <span className={`px-2.5 py-1 rounded-full ${health?.ready ? "bg-emerald-950 text-emerald-300 border border-emerald-800" : "bg-slate-800 text-slate-300"}`}>
-            API: {health?.ready ? "Ready" : "Checking..."}
-          </span>
-          <span className={`px-2.5 py-1 rounded-full ${health?.database ? "bg-emerald-950 text-emerald-300 border border-emerald-800" : "bg-slate-800 text-slate-300"}`}>
-            Database: {health?.database ? "Connected" : "Unknown"}
-          </span>
-          <span className={`px-2.5 py-1 rounded-full ${health?.model ? "bg-emerald-950 text-emerald-300 border border-emerald-800" : "bg-slate-800 text-slate-300"}`}>
-            ML Model: {health?.model ? "Loaded" : "Unknown"}
-          </span>
+      <div className="p-5 rounded-xl bg-slate-900 border border-slate-800 flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h3 className="text-sm font-semibold text-white mb-2">System Health</h3>
+          <div className="flex flex-wrap gap-3 text-xs">
+            <span className={`px-2.5 py-1 rounded-full ${health?.ready ? "bg-emerald-950 text-emerald-300 border border-emerald-800" : "bg-slate-800 text-slate-300"}`}>
+              API: {health?.ready ? "Ready" : "Checking..."}
+            </span>
+            <span className={`px-2.5 py-1 rounded-full ${health?.database ? "bg-emerald-950 text-emerald-300 border border-emerald-800" : "bg-slate-800 text-slate-300"}`}>
+              Database: {health?.database ? "Connected" : "Unknown"}
+            </span>
+            <span className={`px-2.5 py-1 rounded-full ${health?.model ? "bg-emerald-950 text-emerald-300 border border-emerald-800" : "bg-slate-800 text-slate-300"}`}>
+              ML Model: {health?.model ? "Loaded" : "Unknown"}
+            </span>
+          </div>
         </div>
+        {session.role === "manager" && employees.length > 0 && (
+          <button
+            onClick={handleSimulateDisturbance}
+            disabled={simulating}
+            className="px-4 py-2 rounded-lg bg-amber-600 hover:bg-amber-500 disabled:opacity-50 text-xs font-semibold text-white shadow-md cursor-pointer transition-colors"
+          >
+            {simulating ? "Simulating..." : "Simulate Disturbance (Demo)"}
+          </button>
+        )}
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
+import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
 import AppShell from "@/components/AppShell";
 import { apiFetch, type Identity, type RecordItem } from "@/lib/api";
@@ -116,6 +117,23 @@ function PredictionsContent({ session }: { session: Identity }) {
                 <p className="text-white font-semibold mt-0.5">{String(val)}</p>
               </div>
             ))}
+          </div>
+          <div className="pt-2">
+            <p className="text-xs text-slate-400 mb-2">Explainable AI (XAI) — Factor Impact</p>
+            <div className="h-44">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart
+                  data={Object.entries(result.factors)
+                    .filter(([, v]) => typeof v === "number")
+                    .map(([k, v]) => ({ factor: k.replace(/_/g, " "), value: Number(v) }))}
+                >
+                  <XAxis dataKey="factor" stroke="#94a3b8" fontSize={10} />
+                  <YAxis stroke="#94a3b8" fontSize={10} />
+                  <Tooltip contentStyle={{ backgroundColor: "#0f172a", borderColor: "#334155", color: "#f8fafc" }} />
+                  <Bar dataKey="value" fill="#6366f1" radius={[4, 4, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
           </div>
         </div>
       )}
