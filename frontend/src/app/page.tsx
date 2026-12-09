@@ -42,6 +42,7 @@ export default function Home() {
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [activeView, setActiveView] = useState<"Overview" | "Analytics">("Overview");
 
   useEffect(() => {
     const saved = sessionStorage.getItem("task-app-session");
@@ -382,6 +383,10 @@ export default function Home() {
           <div><p className="text-sm font-bold uppercase tracking-[0.22em] text-[#e4572e]">Manager workspace</p><h1 className="mt-2 text-4xl font-bold">Plan. Allocate. Adapt.</h1></div>
           <div className="flex items-center gap-3 text-sm text-[#617684]"><span>Signed in as {identity.username} · {identity.role}</span><button className="rounded-lg border border-[#d9d5cc] bg-white px-3 py-2 font-semibold hover:bg-[#f1eee8]" type="button" onClick={handleLogout}>Sign out</button></div>
         </header>
+        <nav className="mt-6 flex flex-wrap gap-2 rounded-2xl bg-white p-2 shadow-sm" aria-label="Workspace views">
+          {(["Overview", "Analytics"] as const).map((view) => <button key={view} type="button" onClick={() => setActiveView(view)} className={`rounded-xl px-4 py-2 text-sm font-bold ${activeView === view ? "bg-[#0f766e] text-white" : "text-[#617684] hover:bg-[#f7f5f0]"}`}>{view}</button>)}
+        </nav>
+        {activeView === "Analytics" && <AnalyticsPanel employees={employees} tasks={tasks} report={report} predictionCount={predictionCount} />}
         <section className="mt-8 grid gap-4 md:grid-cols-3">
           <Metric label="Employees" value={employees.length} />
           <Metric label="Tasks" value={tasks.length} />
@@ -440,6 +445,19 @@ function ReallocationCard({ assignments, selectedId, recommendations, selectedEm
 
 function Metric({ label, value }: { label: string; value: string | number }) {
   return <div className="rounded-2xl bg-white p-5 shadow-sm"><p className="text-sm text-[#617684]">{label}</p><p className="mt-2 text-3xl font-bold">{value}</p></div>;
+}
+
+function AnalyticsPanel({ employees, tasks, report, predictionCount }: { employees: RecordItem[]; tasks: RecordItem[]; report: Report | null; predictionCount: number }) {
+  const completed = tasks.filter((task) => task.status === "Completed").length;
+  const inProgress = tasks.filter((task) => task.status === "In Progress").length;
+  const pending = tasks.filter((task) => task.status === "Pending").length;
+  const completion = tasks.length ? Math.round((completed / tasks.length) * 100) : 0;
+  const utilization = employees.length ? Math.round(employees.reduce((total, employee) => total + (Number(employee.current_workload ?? 0) / Math.max(Number(employee.max_capacity ?? 40), 1)) * 100, 0) / employees.length) : 0;
+  return <section className="mt-8 rounded-3xl bg-[#0b1f2e] p-6 text-white shadow-xl"><div className="flex flex-wrap items-end justify-between gap-4"><div><p className="text-sm font-bold uppercase tracking-[0.2em] text-[#64d8cb]">Analytics & performance</p><h2 className="mt-2 text-3xl font-bold">A clearer view of operations.</h2><p className="mt-2 max-w-2xl text-[#b8d0d8]">Track completion, workload pressure, and recent operational activity without leaving the manager workspace.</p></div><div className="rounded-2xl bg-white/10 px-5 py-4 text-right"><p className="text-xs uppercase tracking-wider text-[#b8d0d8]">Predictions recorded</p><p className="mt-1 text-3xl font-bold">{predictionCount}</p></div></div><div className="mt-8 grid gap-4 md:grid-cols-3"><AnalyticsMetric label="Completion rate" value={`${completion}%`} detail={`${completed} completed · ${pending} pending`} /><AnalyticsMetric label="Active work" value={String(inProgress)} detail="Tasks currently in progress" /><AnalyticsMetric label="Avg. utilization" value={`${utilization}%`} detail={`${employees.length} employees measured`} /></div><div className="mt-8 grid gap-6 lg:grid-cols-2"><div><div className="flex justify-between text-sm"><span>Task completion</span><span>{completion}%</span></div><div className="mt-2 h-3 rounded-full bg-white/15"><div className="h-3 rounded-full bg-[#64d8cb]" style={{ width: `${completion}%` }} /></div></div><div><div className="flex justify-between text-sm"><span>Workload utilization</span><span>{utilization}%</span></div><div className="mt-2 h-3 rounded-full bg-white/15"><div className="h-3 rounded-full bg-[#e4572e]" style={{ width: `${Math.min(utilization, 100)}%` }} /></div></div></div>{report && <p className="mt-6 text-sm text-[#b8d0d8]">{report.period} report: {report.summary.assignments ?? 0} assignments, {report.summary.reallocations ?? 0} reallocations, and {report.summary.disturbances ?? 0} disturbances.</p>}</section>;
+}
+
+function AnalyticsMetric({ label, value, detail }: { label: string; value: string; detail: string }) {
+  return <div className="rounded-2xl bg-white/10 p-5"><p className="text-sm text-[#b8d0d8]">{label}</p><p className="mt-2 text-3xl font-bold">{value}</p><p className="mt-1 text-xs text-[#b8d0d8]">{detail}</p></div>;
 }
 
 function ReportCard({ report, period, onPeriodChange, onDownload, predictionCount }: { report: Report | null; period: string; onPeriodChange: (period: string) => void; onDownload: () => void; predictionCount: number }) {
