@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 
 type Identity = { username: string; role: string; must_change: boolean };
@@ -42,6 +42,25 @@ export default function Home() {
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    const saved = sessionStorage.getItem("task-app-session");
+    if (!saved) return;
+    try {
+      const result = JSON.parse(saved) as Identity & { access_token: string };
+      if (!result.access_token || !result.username || !result.role) return;
+      setIdentity(result);
+      setToken(result.access_token);
+      void loadWorkspace(result.access_token).then((workspace) => loadOperations(result.access_token, workspace.tasks, reportPeriod, result.role)).catch(() => {
+        sessionStorage.removeItem("task-app-session");
+        setIdentity(null);
+        setToken("");
+        setError("Your session expired. Please sign in again.");
+      });
+    } catch {
+      sessionStorage.removeItem("task-app-session");
+    }
+  }, []);
 
   async function loadWorkspace(token: string): Promise<{ tasks: RecordItem[] }> {
     const headers = { Authorization: `Bearer ${token}` };
@@ -242,6 +261,7 @@ export default function Home() {
       });
       if (!response.ok) throw new Error("Incorrect username or password.");
       const result = await response.json();
+      sessionStorage.setItem("task-app-session", JSON.stringify(result));
       setIdentity(result);
       setToken(result.access_token);
       const workspace = await loadWorkspace(result.access_token);
@@ -258,6 +278,7 @@ export default function Home() {
   }
 
   function handleLogout() {
+    sessionStorage.removeItem("task-app-session");
     setIdentity(null);
     setToken("");
     setEmployees([]);
