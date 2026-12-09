@@ -140,6 +140,30 @@ function DashboardContent({ session }: { session: Identity }) {
           <p className="text-xs text-slate-400 mt-1">Predict task completion time and inspect contributing factors.</p>
         </Link>
       </div>
+
+      {employees.some((e) => (Number(e.current_workload ?? 0) / (Number(e.max_capacity ?? 40) || 40)) >= 0.85) && (
+        <div className="p-5 rounded-xl bg-slate-900 border border-amber-500/40 shadow-lg shadow-slate-950/60">
+          <div className="flex items-center justify-between mb-3">
+            <h3 className="text-sm font-semibold text-amber-400">Burnout & Overload Risk Radar (&ge;85% Capacity)</h3>
+            <Link href="/reallocation" className="text-xs text-indigo-400 hover:underline">Rebalance &rarr;</Link>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            {employees
+              .filter((e) => (Number(e.current_workload ?? 0) / (Number(e.max_capacity ?? 40) || 40)) >= 0.85)
+              .map((emp) => {
+                const cur = Number(emp.current_workload ?? 0);
+                const max = Number(emp.max_capacity ?? 40) || 40;
+                const pct = Math.round((cur / max) * 100);
+                return (
+                  <div key={String(emp.employee_id ?? emp.id)} className="p-3 rounded-lg bg-slate-950 border border-amber-500/30 flex items-center justify-between text-xs">
+                    <span className="font-medium text-white">{String(emp.name ?? emp.employee_id)}</span>
+                    <span className="px-2 py-0.5 rounded-full bg-amber-950 text-amber-300 font-semibold">{pct}% ({cur}/{max}h)</span>
+                  </div>
+                );
+              })}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

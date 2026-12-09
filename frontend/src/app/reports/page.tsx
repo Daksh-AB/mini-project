@@ -59,12 +59,20 @@ function ReportsContent({ session }: { session: Identity }) {
             </button>
           ))}
         </div>
-        <button
-          onClick={handleDownloadCsv}
-          className="px-4 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white cursor-pointer"
-        >
-          Download CSV
-        </button>
+        <div className="flex gap-2">
+          <button
+            onClick={() => window.print()}
+            className="px-4 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white cursor-pointer"
+          >
+            Print / Save PDF
+          </button>
+          <button
+            onClick={handleDownloadCsv}
+            className="px-4 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white cursor-pointer"
+          >
+            Download CSV
+          </button>
+        </div>
       </div>
 
       {report && (

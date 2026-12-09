@@ -55,7 +55,12 @@ export default function AppShell({
     const savedLang = localStorage.getItem("task-app-lang") as Lang | null;
     if (savedLang && LANG_LABELS[savedLang]) setLang(savedLang);
     const savedTheme = localStorage.getItem("task-app-theme");
-    if (savedTheme === "light") setLightMode(true);
+    if (savedTheme === "light") {
+      setLightMode(true);
+      document.documentElement.classList.add("light");
+    } else {
+      document.documentElement.classList.remove("light");
+    }
     setChecked(true);
   }, [router]);
 
@@ -87,6 +92,7 @@ export default function AppShell({
     const next = !lightMode;
     setLightMode(next);
     localStorage.setItem("task-app-theme", next ? "light" : "dark");
+    document.documentElement.classList.toggle("light", next);
   }
 
   if (!checked || !session) {

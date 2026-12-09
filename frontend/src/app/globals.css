@@ -7,4 +7,48 @@
       radial-gradient(at 100% 0%, rgba(16, 185, 129, 0.08) 0px, transparent 50%);
     background-attachment: fixed;
   }
+
+  html.light body {
+    background-color: #f1f5f9;
+    color: #0f172a;
+    background-image:
+      radial-gradient(at 0% 0%, rgba(99, 102, 241, 0.08) 0px, transparent 50%),
+      radial-gradient(at 100% 0%, rgba(16, 185, 129, 0.06) 0px, transparent 50%);
+  }
+
+  html.light .bg-slate-900 {
+    background-color: #ffffff !important;
+    border-color: #e2e8f0 !important;
+  }
+
+  html.light .bg-slate-950 {
+    background-color: #f8fafc !important;
+    border-color: #cbd5e1 !important;
+  }
+
+  html.light .text-white {
+    color: #0f172a !important;
+  }
+
+  html.light .text-slate-300,
+  html.light .text-slate-400 {
+    color: #475569 !important;
+  }
+
+  html.light .border-slate-800,
+  html.light .border-slate-700 {
+    border-color: #e2e8f0 !important;
+  }
+}
+
+@media print {
+  aside,
+  button,
+  select {
+    display: none !important;
+  }
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
 }

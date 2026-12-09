@@ -18,6 +18,25 @@ function TasksContent({ session }: { session: Identity }) {
   const [editHours, setEditHours] = useState("4");
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
+  const [nlQuery, setNlQuery] = useState("");
+
+  function handleQuickParse() {
+    if (!nlQuery.trim()) return;
+    const text = nlQuery.trim();
+    const lower = text.toLowerCase();
+    const hoursMatch = lower.match(/(\d+(?:\.\d+)?)\s*h/);
+    if (hoursMatch) setHours(hoursMatch[1]);
+    if (lower.includes("critical") || lower.includes("urgent")) setPriority("Critical");
+    else if (lower.includes("high")) setPriority("High");
+    else if (lower.includes("low")) setPriority("Low");
+    else setPriority("Medium");
+
+    const knownSkills = ["python", "react", "sql", "fastapi", "ml", "docker", "typescript", "node", "aws", "ui"];
+    const found = knownSkills.filter((s) => lower.includes(s));
+    if (found.length > 0) setSkills(found.join(", "));
+    setTitle(text.replace(/(\d+(?:\.\d+)?)\s*h/i, "").trim());
+    setNlQuery("");
+  }
 
   async function loadTasks() {
     try {
@@ -110,7 +129,23 @@ function TasksContent({ session }: { session: Identity }) {
       {error && <div className="p-3 rounded-lg bg-red-950/60 border border-red-800 text-xs text-red-200">{error}</div>}
 
       {isManager && (
-        <form onSubmit={handleAdd} className="p-5 rounded-xl bg-slate-900 border border-slate-800 grid grid-cols-1 md:grid-cols-5 gap-3 items-end">
+        <div className="space-y-3">
+          <div className="p-3 rounded-xl bg-slate-900 border border-slate-800 flex flex-wrap gap-2 items-center">
+            <input
+              value={nlQuery}
+              onChange={(e) => setNlQuery(e.target.value)}
+              placeholder='Quick parse: e.g. "Urgent Python SQL migration 6h"'
+              className="flex-1 min-w-[220px] px-3 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white"
+            />
+            <button
+              type="button"
+              onClick={handleQuickParse}
+              className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-indigo-300 cursor-pointer"
+            >
+              Auto-Fill Task
+            </button>
+          </div>
+          <form onSubmit={handleAdd} className="p-5 rounded-xl bg-slate-900 border border-slate-800 grid grid-cols-1 md:grid-cols-5 gap-3 items-end">
           <div>
             <label className="block text-xs text-slate-400 mb-1">Title</label>
             <input value={title} onChange={(e) => setTitle(e.target.value)} required className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-sm text-white" />
@@ -136,6 +171,7 @@ function TasksContent({ session }: { session: Identity }) {
             Add Task
           </button>
         </form>
+        </div>
       )}
 
       <div className="rounded-xl bg-slate-900 border border-slate-800 overflow-x-auto">
