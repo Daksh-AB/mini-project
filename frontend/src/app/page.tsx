@@ -29,6 +29,9 @@ export default function Home() {
   const [reallocationReason, setReallocationReason] = useState("Capacity or availability change");
   const [employeeName, setEmployeeName] = useState("");
   const [employeeSkills, setEmployeeSkills] = useState("");
+  const [editingEmployeeId, setEditingEmployeeId] = useState("");
+  const [editEmployeeName, setEditEmployeeName] = useState("");
+  const [editEmployeeSkills, setEditEmployeeSkills] = useState("");
   const [taskTitle, setTaskTitle] = useState("");
   const [taskSkills, setTaskSkills] = useState("");
   const [taskHours, setTaskHours] = useState("1");
@@ -180,6 +183,33 @@ export default function Home() {
       setNotice("Task updated.");
     } catch (caught) {
       setNotice(caught instanceof Error ? caught.message : "Unable to update task.");
+    }
+  }
+
+  function beginEmployeeEdit(employee: RecordItem) {
+    setEditingEmployeeId(String(employee.employee_id));
+    setEditEmployeeName(String(employee.name ?? ""));
+    setEditEmployeeSkills(String(employee.skills ?? ""));
+  }
+
+  async function saveEmployeeEdit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    try {
+      const response = await fetch(`${API_BASE}/api/v1/employees/${editingEmployeeId}/details`, {
+        method: "PUT",
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ name: editEmployeeName, skills: editEmployeeSkills }),
+      });
+      if (!response.ok) {
+        const result = await response.json().catch(() => ({}));
+        throw new Error(result.detail ?? "Unable to update employee.");
+      }
+      const workspace = await loadWorkspace(token);
+      await loadOperations(token, workspace.tasks);
+      setEditingEmployeeId("");
+      setNotice("Employee updated.");
+    } catch (caught) {
+      setNotice(caught instanceof Error ? caught.message : "Unable to update employee.");
     }
   }
 
@@ -339,6 +369,7 @@ export default function Home() {
           <DataCard title="Tasks" items={tasks} primaryKey="title" secondaryKey="status" empty="No tasks yet." />
         </section>
         {identity.role === "manager" && <DeleteActions employees={employees} tasks={tasks} onDelete={deleteRecord} />}
+        {identity.role === "manager" && <EmployeeActions employees={employees} editingId={editingEmployeeId} name={editEmployeeName} skills={editEmployeeSkills} onEdit={beginEmployeeEdit} onNameChange={setEditEmployeeName} onSkillsChange={setEditEmployeeSkills} onSave={saveEmployeeEdit} onCancel={() => setEditingEmployeeId("")} />}
         {identity.role === "manager" && <TaskActions tasks={tasks} onComplete={completeTask} onEdit={beginTaskEdit} editingTaskId={editingTaskId} editTitle={editTaskTitle} editSkills={editTaskSkills} editHours={editTaskHours} onTitleChange={setEditTaskTitle} onSkillsChange={setEditTaskSkills} onHoursChange={setEditTaskHours} onSaveEdit={saveTaskEdit} onCancelEdit={() => setEditingTaskId("")} />}
         {identity.role === "manager" && <section className="mt-8 grid gap-6 lg:grid-cols-2">
           <CreateCard title="Add employee" onSubmit={handleEmployeeSubmit} fields={<><input required className="rounded-xl border border-[#d9d5cc] p-3" placeholder="Name" value={employeeName} onChange={(event) => setEmployeeName(event.target.value)} /><input required className="rounded-xl border border-[#d9d5cc] p-3" placeholder="Skills, comma separated" value={employeeSkills} onChange={(event) => setEmployeeSkills(event.target.value)} /></>} />
@@ -370,6 +401,10 @@ function TaskActions({ tasks, onComplete, onEdit, editingTaskId, editTitle, edit
 
 function DeleteActions({ employees, tasks, onDelete }: { employees: RecordItem[]; tasks: RecordItem[]; onDelete: (path: string, label: string) => void }) {
   return <section className="mt-8 rounded-2xl border border-red-100 bg-white p-6 shadow-sm"><h2 className="text-xl font-bold">Delete records</h2><p className="mt-2 text-sm text-[#617684]">Deletion is blocked when a record still has related assignments.</p><div className="mt-4 grid gap-3 md:grid-cols-2">{employees.slice(0, 8).map((employee) => <button className="flex items-center justify-between rounded-xl border border-red-100 p-3 text-left hover:bg-red-50" type="button" key={`employee-${String(employee.employee_id)}`} onClick={() => { if (window.confirm(`Delete ${String(employee.name)}?`)) onDelete(`/api/v1/employees/${String(employee.employee_id)}`, "Employee"); }}><span>{String(employee.name)}</span><span className="text-sm font-semibold text-red-700">Delete</span></button>)}{tasks.slice(0, 8).map((task) => <button className="flex items-center justify-between rounded-xl border border-red-100 p-3 text-left hover:bg-red-50" type="button" key={`task-${String(task.task_id)}`} onClick={() => { if (window.confirm(`Delete ${String(task.title)}?`)) onDelete(`/api/v1/tasks/${String(task.task_id)}`, "Task"); }}><span>{String(task.title)}</span><span className="text-sm font-semibold text-red-700">Delete</span></button>)}</div></section>;
+}
+
+function EmployeeActions({ employees, editingId, name, skills, onEdit, onNameChange, onSkillsChange, onSave, onCancel }: { employees: RecordItem[]; editingId: string; name: string; skills: string; onEdit: (employee: RecordItem) => void; onNameChange: (value: string) => void; onSkillsChange: (value: string) => void; onSave: (event: FormEvent<HTMLFormElement>) => void; onCancel: () => void }) {
+  return <section className="mt-8 rounded-2xl bg-white p-6 shadow-sm"><h2 className="text-xl font-bold">Employee actions</h2><div className="mt-4 grid gap-3">{employees.slice(0, 8).map((employee) => <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[#f7f5f0] p-3" key={String(employee.employee_id)}><div><p className="font-semibold">{String(employee.name)}</p><p className="text-sm text-[#617684]">{String(employee.skills)}</p></div><button className="rounded-lg border border-[#0f766e] px-3 py-2 text-sm font-bold text-[#0f766e]" type="button" onClick={() => onEdit(employee)}>Edit</button></div>)}</div>{editingId && <form className="mt-5 grid gap-3 rounded-xl border border-[#d9d5cc] p-4" onSubmit={onSave}><h3 className="font-bold">Edit employee</h3><input required className="rounded-xl border border-[#d9d5cc] p-3" value={name} onChange={(event) => onNameChange(event.target.value)} placeholder="Name" /><input required className="rounded-xl border border-[#d9d5cc] p-3" value={skills} onChange={(event) => onSkillsChange(event.target.value)} placeholder="Skills, comma separated" /><div className="flex gap-2"><button className="rounded-lg bg-[#0f766e] px-3 py-2 font-bold text-white" type="submit">Save changes</button><button className="rounded-lg border border-[#d9d5cc] px-3 py-2 font-bold" type="button" onClick={onCancel}>Cancel</button></div></form>}</section>;
 }
 
 function ActionCard({ title, description, actionLabel, onAction, disabled }: { title: string; description: string; actionLabel: string; onAction: () => void; disabled: boolean }) {
