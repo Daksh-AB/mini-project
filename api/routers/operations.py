@@ -246,7 +246,7 @@ def update_disturbance(
     try:
         cursor = connection.cursor()
         params.append(disturbance_id)
-        cursor.execute(f"UPDATE disturbances SET {', '.join(updates)} WHERE id = ?", tuple(params))
+        cursor.execute(f"UPDATE disturbances SET {', '.join(updates)} WHERE disturbance_id = ?", tuple(params))
         if cursor.rowcount == 0:
             raise HTTPException(status_code=404, detail="Disturbance not found")
         connection.commit()
@@ -261,7 +261,7 @@ def delete_disturbance(disturbance_id: int, current_user: dict = Depends(require
     connection = get_connection()
     try:
         cursor = connection.cursor()
-        cursor.execute("DELETE FROM disturbances WHERE id = ?", (disturbance_id,))
+        cursor.execute("DELETE FROM disturbances WHERE disturbance_id = ?", (disturbance_id,))
         if cursor.rowcount == 0:
             raise HTTPException(status_code=404, detail="Disturbance not found")
         connection.commit()
