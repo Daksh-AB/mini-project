@@ -66,6 +66,12 @@ For a deployed API, pass its base URL:
 python scripts/smoke_test_api.py --base-url https://api.example.com
 ```
 
+To test the Vercel same-origin proxy as well:
+
+```powershell
+python scripts/smoke_test_api.py --base-url https://api.example.com --frontend-url https://your-app.vercel.app
+```
+
 The smoke test retries by default to allow a free hosting instance time to
 wake from sleep. Use `--attempts 1 --delay 0` for a single immediate check.
 
