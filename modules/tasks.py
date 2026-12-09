@@ -63,6 +63,26 @@ def get_all_tasks():
     return tasks
 
 
+def update_task(task_id, title, description, required_skills, priority, estimated_hours, task_complexity=3):
+    errors = validate_task(title, required_skills, priority, estimated_hours, task_complexity)
+    if errors:
+        raise ValueError(" ".join(errors))
+    connection = get_connection()
+    try:
+        cursor = connection.cursor()
+        cursor.execute(
+            """UPDATE tasks
+               SET title = ?, description = ?, required_skills = ?, priority = ?,
+                   estimated_hours = ?, task_complexity = ?
+               WHERE task_id = ?""",
+            (title, description, required_skills, priority, estimated_hours, task_complexity, task_id),
+        )
+        connection.commit()
+        return cursor.rowcount > 0
+    finally:
+        connection.close()
+
+
 def delete_task(task_id):
 
     connection = get_connection()

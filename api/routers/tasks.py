@@ -4,7 +4,7 @@ from api.schemas import TaskCreate, TaskStatusUpdate
 from api.security import require_manager, require_user
 from api.serializers import records
 from database import get_connection
-from modules.tasks import add_task, delete_task, get_all_tasks, update_task_status
+from modules.tasks import add_task, delete_task, get_all_tasks, update_task, update_task_status
 
 
 router = APIRouter(prefix="/tasks", tags=["tasks"])
@@ -52,3 +52,20 @@ def remove_task(task_id: int, current_user: dict = Depends(require_manager)) -> 
     if not delete_task(task_id):
         raise HTTPException(status_code=409, detail="Task could not be deleted; remove its assignments first.")
     return {"success": True, "task_id": task_id}
+
+
+@router.put("/{task_id}/details")
+def edit_task(task_id: int, payload: TaskCreate, current_user: dict = Depends(require_manager)) -> dict:
+    del current_user
+    try:
+        updated = update_task(task_id, **payload.model_dump())
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+    if not updated:
+        raise HTTPException(status_code=404, detail="Task not found.")
+    connection = get_connection()
+    try:
+        task = connection.execute("SELECT * FROM tasks WHERE task_id = ?", (task_id,)).fetchone()
+        return records([task])[0]
+    finally:
+        connection.close()

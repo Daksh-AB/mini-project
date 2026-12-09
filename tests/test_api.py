@@ -56,6 +56,7 @@ class ApiTests(unittest.TestCase):
         self.assertIn("/api/v1/employees/{employee_id}", paths)
         self.assertIn("/api/v1/tasks", paths)
         self.assertIn("/api/v1/tasks/{task_id}", paths)
+        self.assertIn("/api/v1/tasks/{task_id}/details", paths)
         self.assertIn("/api/v1/tasks/{task_id}/status", paths)
         self.assertIn("/api/v1/reports/{period}", paths)
         self.assertIn("/api/v1/reports/{period}/csv", paths)

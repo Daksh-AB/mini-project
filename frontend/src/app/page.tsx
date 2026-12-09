@@ -32,6 +32,10 @@ export default function Home() {
   const [taskTitle, setTaskTitle] = useState("");
   const [taskSkills, setTaskSkills] = useState("");
   const [taskHours, setTaskHours] = useState("1");
+  const [editingTaskId, setEditingTaskId] = useState("");
+  const [editTaskTitle, setEditTaskTitle] = useState("");
+  const [editTaskSkills, setEditTaskSkills] = useState("");
+  const [editTaskHours, setEditTaskHours] = useState("1");
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -148,6 +152,34 @@ export default function Home() {
       setNotice("Task marked as completed.");
     } catch (caught) {
       setNotice(caught instanceof Error ? caught.message : "Unable to complete task.");
+    }
+  }
+
+  function beginTaskEdit(task: RecordItem) {
+    setEditingTaskId(String(task.task_id));
+    setEditTaskTitle(String(task.title ?? ""));
+    setEditTaskSkills(String(task.required_skills ?? ""));
+    setEditTaskHours(String(task.estimated_hours ?? "1"));
+  }
+
+  async function saveTaskEdit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    try {
+      const response = await fetch(`${API_BASE}/api/v1/tasks/${editingTaskId}/details`, {
+        method: "PUT",
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ title: editTaskTitle, description: "", required_skills: editTaskSkills, priority: "Medium", estimated_hours: Number(editTaskHours), task_complexity: 3 }),
+      });
+      if (!response.ok) {
+        const result = await response.json().catch(() => ({}));
+        throw new Error(result.detail ?? "Unable to update task.");
+      }
+      const workspace = await loadWorkspace(token);
+      await loadOperations(token, workspace.tasks);
+      setEditingTaskId("");
+      setNotice("Task updated.");
+    } catch (caught) {
+      setNotice(caught instanceof Error ? caught.message : "Unable to update task.");
     }
   }
 
@@ -307,7 +339,7 @@ export default function Home() {
           <DataCard title="Tasks" items={tasks} primaryKey="title" secondaryKey="status" empty="No tasks yet." />
         </section>
         {identity.role === "manager" && <DeleteActions employees={employees} tasks={tasks} onDelete={deleteRecord} />}
-        {identity.role === "manager" && <TaskActions tasks={tasks} onComplete={completeTask} />}
+        {identity.role === "manager" && <TaskActions tasks={tasks} onComplete={completeTask} onEdit={beginTaskEdit} editingTaskId={editingTaskId} editTitle={editTaskTitle} editSkills={editTaskSkills} editHours={editTaskHours} onTitleChange={setEditTaskTitle} onSkillsChange={setEditTaskSkills} onHoursChange={setEditTaskHours} onSaveEdit={saveTaskEdit} onCancelEdit={() => setEditingTaskId("")} />}
         {identity.role === "manager" && <section className="mt-8 grid gap-6 lg:grid-cols-2">
           <CreateCard title="Add employee" onSubmit={handleEmployeeSubmit} fields={<><input required className="rounded-xl border border-[#d9d5cc] p-3" placeholder="Name" value={employeeName} onChange={(event) => setEmployeeName(event.target.value)} /><input required className="rounded-xl border border-[#d9d5cc] p-3" placeholder="Skills, comma separated" value={employeeSkills} onChange={(event) => setEmployeeSkills(event.target.value)} /></>} />
           <CreateCard title="Add task" onSubmit={handleTaskSubmit} fields={<><input required className="rounded-xl border border-[#d9d5cc] p-3" placeholder="Task title" value={taskTitle} onChange={(event) => setTaskTitle(event.target.value)} /><input required className="rounded-xl border border-[#d9d5cc] p-3" placeholder="Required skills" value={taskSkills} onChange={(event) => setTaskSkills(event.target.value)} /><input required min="0.1" step="0.1" type="number" className="rounded-xl border border-[#d9d5cc] p-3" placeholder="Estimated hours" value={taskHours} onChange={(event) => setTaskHours(event.target.value)} /></>} />
@@ -331,9 +363,9 @@ function CreateCard({ title, fields, onSubmit }: { title: string; fields: ReactN
   return <form className="rounded-2xl bg-white p-6 shadow-sm" onSubmit={onSubmit}><h2 className="text-xl font-bold">{title}</h2><div className="mt-4 grid gap-3">{fields}<button className="rounded-xl bg-[#0f766e] p-3 font-bold text-white hover:bg-[#0b625c]" type="submit">Save</button></div></form>;
 }
 
-function TaskActions({ tasks, onComplete }: { tasks: RecordItem[]; onComplete: (taskId: number) => void }) {
+function TaskActions({ tasks, onComplete, onEdit, editingTaskId, editTitle, editSkills, editHours, onTitleChange, onSkillsChange, onHoursChange, onSaveEdit, onCancelEdit }: { tasks: RecordItem[]; onComplete: (taskId: number) => void; onEdit: (task: RecordItem) => void; editingTaskId: string; editTitle: string; editSkills: string; editHours: string; onTitleChange: (value: string) => void; onSkillsChange: (value: string) => void; onHoursChange: (value: string) => void; onSaveEdit: (event: FormEvent<HTMLFormElement>) => void; onCancelEdit: () => void }) {
   const openTasks = tasks.filter((task) => task.status !== "Completed");
-  return <section className="mt-8 rounded-2xl bg-white p-6 shadow-sm"><h2 className="text-xl font-bold">Task actions</h2>{openTasks.length === 0 ? <p className="mt-3 text-[#617684]">No open tasks.</p> : <div className="mt-4 grid gap-3">{openTasks.slice(0, 8).map((task) => <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[#f7f5f0] p-3" key={String(task.task_id)}><div><p className="font-semibold">{String(task.title ?? "Untitled task")}</p><p className="text-sm text-[#617684]">{String(task.status ?? "Pending")}</p></div><button className="rounded-lg bg-[#0f766e] px-3 py-2 text-sm font-bold text-white hover:bg-[#0b625c]" type="button" onClick={() => onComplete(Number(task.task_id))}>Mark completed</button></div>)}</div>}</section>;
+  return <section className="mt-8 rounded-2xl bg-white p-6 shadow-sm"><h2 className="text-xl font-bold">Task actions</h2>{openTasks.length === 0 ? <p className="mt-3 text-[#617684]">No open tasks.</p> : <div className="mt-4 grid gap-3">{openTasks.slice(0, 8).map((task) => <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[#f7f5f0] p-3" key={String(task.task_id)}><div><p className="font-semibold">{String(task.title ?? "Untitled task")}</p><p className="text-sm text-[#617684]">{String(task.status ?? "Pending")}</p></div><div className="flex gap-2"><button className="rounded-lg border border-[#0f766e] px-3 py-2 text-sm font-bold text-[#0f766e]" type="button" onClick={() => onEdit(task)}>Edit</button><button className="rounded-lg bg-[#0f766e] px-3 py-2 text-sm font-bold text-white hover:bg-[#0b625c]" type="button" onClick={() => onComplete(Number(task.task_id))}>Mark completed</button></div></div>)}</div>}{editingTaskId && <form className="mt-5 grid gap-3 rounded-xl border border-[#d9d5cc] p-4" onSubmit={onSaveEdit}><h3 className="font-bold">Edit task</h3><input required className="rounded-xl border border-[#d9d5cc] p-3" value={editTitle} onChange={(event) => onTitleChange(event.target.value)} placeholder="Task title" /><input required className="rounded-xl border border-[#d9d5cc] p-3" value={editSkills} onChange={(event) => onSkillsChange(event.target.value)} placeholder="Required skills" /><input required min="0.1" step="0.1" type="number" className="rounded-xl border border-[#d9d5cc] p-3" value={editHours} onChange={(event) => onHoursChange(event.target.value)} placeholder="Estimated hours" /><div className="flex gap-2"><button className="rounded-lg bg-[#0f766e] px-3 py-2 font-bold text-white" type="submit">Save changes</button><button className="rounded-lg border border-[#d9d5cc] px-3 py-2 font-bold" type="button" onClick={onCancelEdit}>Cancel</button></div></form>}</section>;
 }
 
 function DeleteActions({ employees, tasks, onDelete }: { employees: RecordItem[]; tasks: RecordItem[]; onDelete: (path: string, label: string) => void }) {
