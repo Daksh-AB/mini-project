@@ -139,7 +139,7 @@ def create_prediction(payload: PredictionCreate, current_user: dict = Depends(re
     try:
         cursor = connection.cursor()
         cursor.execute(
-            "SELECT id, title, required_skills, priority, estimated_hours, task_complexity FROM tasks WHERE id = ?",
+            "SELECT task_id, title, required_skills, priority, estimated_hours, task_complexity FROM tasks WHERE task_id = ?",
             (payload.task_id,),
         )
         task_row = cursor.fetchone()
@@ -147,7 +147,7 @@ def create_prediction(payload: PredictionCreate, current_user: dict = Depends(re
             raise HTTPException(status_code=404, detail="Task not found")
 
         cursor.execute(
-            "SELECT id, name, skills, max_capacity, current_workload, experience_years, historical_performance FROM employees WHERE id = ?",
+            "SELECT employee_id, name, skills, max_capacity, current_workload, experience_years, historical_performance FROM employees WHERE employee_id = ?",
             (payload.employee_id,),
         )
         emp_row = cursor.fetchone()
@@ -294,7 +294,12 @@ def list_users(current_user: dict = Depends(require_manager)) -> list[dict]:
 @router.post("/users")
 def create_user(payload: UserCreate, current_user: dict = Depends(require_manager)) -> dict:
     del current_user
-    from modules.auth import _hash_password
+    import hashlib
+    import os
+
+    salt = os.urandom(16).hex()
+    digest = hashlib.pbkdf2_hmac("sha256", payload.password.encode("utf-8"), salt.encode("utf-8"), 100_000).hex()
+    password_hash = f"pbkdf2_sha256${salt}${digest}"
 
     connection = get_connection()
     try:
@@ -304,7 +309,7 @@ def create_user(payload: UserCreate, current_user: dict = Depends(require_manage
             raise HTTPException(status_code=409, detail="Username already exists")
         cursor.execute(
             "INSERT INTO users (username, password_hash, role, must_change) VALUES (?, ?, ?, ?)",
-            (payload.username, _hash_password(payload.password), payload.role, 0),
+            (payload.username, password_hash, payload.role, 0),
         )
         connection.commit()
     finally:
@@ -334,13 +339,13 @@ def get_audit(current_user: dict = Depends(require_manager)) -> dict:
     connection = get_connection()
     try:
         cursor = connection.cursor()
-        cursor.execute("SELECT id, task_id, employee_id, assigned_at FROM assignments ORDER BY assigned_at DESC LIMIT 50")
+        cursor.execute("SELECT assignment_id, task_id, employee_id, assigned_at FROM assignments ORDER BY assigned_at DESC LIMIT 50")
         assignments = [
             {"id": r[0], "task_id": r[1], "employee_id": r[2], "assigned_at": _csv_value(r[3])}
             for r in cursor.fetchall()
         ]
         cursor.execute(
-            "SELECT id, task_id, old_employee_id, new_employee_id, reason, reallocated_at FROM reallocation_history ORDER BY reallocated_at DESC LIMIT 50"
+            "SELECT history_id, task_id, old_employee_id, new_employee_id, reason, changed_at FROM reallocation_history ORDER BY changed_at DESC LIMIT 50"
         )
         reallocations = [
             {
