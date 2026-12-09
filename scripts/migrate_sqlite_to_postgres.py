@@ -14,7 +14,7 @@ from pathlib import Path
 BASE_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(BASE_DIR))
 
-from database import DB_PATH, init_db  # noqa: E402
+from database import get_database_path, init_db  # noqa: E402
 
 
 TABLES = (
@@ -22,6 +22,7 @@ TABLES = (
     "disturbances", "schema_meta", "prediction_history",
     "task_dependencies", "audit_log", "users", "skill_levels",
 )
+DELETE_ORDER = tuple(reversed(TABLES))
 IDENTITY_COLUMNS = {
     "employees": "employee_id", "tasks": "task_id", "assignments": "assignment_id",
     "reallocation_history": "history_id", "disturbances": "disturbance_id",
@@ -29,7 +30,10 @@ IDENTITY_COLUMNS = {
 }
 
 
-def migrate(source_path=DB_PATH):
+def migrate(source_path=None):
+    source_path = Path(source_path) if source_path else get_database_path()
+    if not source_path.exists():
+        raise FileNotFoundError(f"SQLite source database not found: {source_path}")
     database_url = os.getenv("DATABASE_URL")
     if not database_url:
         raise RuntimeError("Set DATABASE_URL to the private Neon connection string first.")
@@ -43,6 +47,12 @@ def migrate(source_path=DB_PATH):
     try:
         with psycopg.connect(database_url) as target:
             with target.cursor() as cursor:
+                # Delete children before parents so PostgreSQL foreign keys do
+                # not reject a clean replacement import.
+                for table in DELETE_ORDER:
+                    cursor.execute(f'DELETE FROM "{table}"')
+
+                source_counts = {}
                 for table in TABLES:
                     source_columns = [
                         row[1] for row in source.execute(f"PRAGMA table_info({table})")
@@ -60,7 +70,6 @@ def migrate(source_path=DB_PATH):
                         continue
                     placeholders = ", ".join(["%s"] * len(columns))
                     quoted = ", ".join(f'"{column}"' for column in columns)
-                    cursor.execute(f'DELETE FROM "{table}"')
                     rows = source.execute(
                         f'SELECT {quoted} FROM "{table}"'
                     ).fetchall()
@@ -81,10 +90,20 @@ def migrate(source_path=DB_PATH):
                                 f"SELECT setval(%s, COALESCE(MAX(\"{identity}\"), 1), true) FROM \"{table}\"",
                                 (sequence,),
                             )
+                    source_counts[table] = len(rows)
                     print(f"{table}: copied {len(rows)} rows")
+                for table, expected in source_counts.items():
+                    cursor.execute(f'SELECT COUNT(*) FROM "{table}"')
+                    actual = cursor.fetchone()[0]
+                    if actual != expected:
+                        raise RuntimeError(
+                            f"Row-count verification failed for {table}: "
+                            f"expected {expected}, found {actual}"
+                        )
     finally:
         source.close()
 
 
 if __name__ == "__main__":
-    migrate()
+    source = sys.argv[1] if len(sys.argv) > 1 else None
+    migrate(source)

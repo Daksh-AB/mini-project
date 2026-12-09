@@ -102,6 +102,10 @@ PowerShell and run:
 python scripts/migrate_sqlite_to_postgres.py
 ```
 
+The migration validates that the SQLite source exists, clears PostgreSQL child
+tables before parent tables, and verifies row counts after the import. To use a
+specific SQLite file, pass its path as the first argument.
+
 Never commit the connection string or place it in `.env` files tracked by Git.
 
 ## Train the completion-time model
