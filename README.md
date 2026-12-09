@@ -201,3 +201,24 @@ multi-instance deployment as production-ready.
 - SQLite is intended for a small deployment or local prototype.
 - Allocation quality should be evaluated against a real baseline before making
   productivity or fairness claims.
+
+## Launch checklist
+
+- GitHub Actions runs Python tests, frontend type-checking, and a production
+  Next.js build on every push to `main`.
+- The deployed frontend is available at
+  `https://mini-project-six-orcin.vercel.app`.
+- The deployed API is available at
+  `https://human-aware-task-allocation-api.onrender.com`.
+- Verify both deployments with:
+
+  ```powershell
+  python scripts/smoke_test_api.py `
+    --base-url https://human-aware-task-allocation-api.onrender.com `
+    --frontend-url https://mini-project-six-orcin.vercel.app
+  ```
+
+- Keep `TASK_APP_API_SECRET`, `TASK_APP_USERNAME`, `TASK_APP_PASSWORD`, and
+  `WEB_ORIGIN` configured as deployment secrets. Never commit their values.
+- PostgreSQL is the remaining production cutover. SQLite remains the local and
+  fallback mode until the migration is deliberately run and verified.
