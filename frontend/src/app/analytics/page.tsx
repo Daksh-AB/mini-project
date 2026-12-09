@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import {
   Bar,
   BarChart,
+  CartesianGrid,
   Cell,
   Legend,
   Pie,
@@ -18,6 +19,7 @@ import AppShell from "@/components/AppShell";
 import { apiFetch, type Identity, type RecordItem } from "@/lib/api";
 
 const STATUS_COLORS = ["#6366f1", "#f59e0b", "#10b981", "#ef4444"];
+const DISTURBANCE_COLORS = ["#f43f5e", "#f59e0b", "#8b5cf6"];
 
 function AnalyticsContent({ session }: { session: Identity }) {
   const [employees, setEmployees] = useState<RecordItem[]>([]);
@@ -54,11 +56,37 @@ function AnalyticsContent({ session }: { session: Identity }) {
   ];
   const completionRate = Math.round((statusData[2].value / totalTasks) * 100);
 
-  const workloadData = employees.map((emp) => ({
-    name: String(emp.name ?? emp.employee_id ?? ""),
-    current: Number(emp.current_workload ?? 0),
-    capacity: Number(emp.max_capacity ?? 40),
+  const priorityData = ["Low", "Medium", "High", "Critical"].map((p) => ({
+    name: p,
+    count: tasks.filter((t) => t.priority === p).length,
   }));
+
+  const workloadData = employees.map((emp) => {
+    const cur = Number(emp.current_workload ?? 0);
+    const cap = Number(emp.max_capacity ?? 40) || 40;
+    return {
+      name: String(emp.name ?? emp.employee_id ?? ""),
+      current: cur,
+      capacity: cap,
+      utilization: Math.min(100, Math.round((cur / cap) * 100)),
+    };
+  });
+
+  const disturbanceTypes = ["unavailability", "workload_overload", "task_delay"].map((dt) => ({
+    name: dt.replace(/_/g, " "),
+    value: disturbances.filter((d) => (d.disturbance_type ?? d.type) === dt).length,
+  }));
+
+  const actualVsEstimated = tasks
+    .filter((t) => t.actual_hours != null && Number(t.actual_hours) > 0)
+    .slice(0, 10)
+    .map((t) => ({
+      name: String(t.title ?? `#${t.task_id}`).slice(0, 14),
+      estimated: Number(t.estimated_hours ?? 0),
+      actual: Number(t.actual_hours ?? 0),
+    }));
+
+  const tooltipStyle = { backgroundColor: "#0f172a", borderColor: "#334155", color: "#f8fafc" };
 
   return (
     <div className="space-y-6">
@@ -94,7 +122,7 @@ function AnalyticsContent({ session }: { session: Identity }) {
                     <Cell key={idx} fill={STATUS_COLORS[idx % STATUS_COLORS.length]} />
                   ))}
                 </Pie>
-                <Tooltip contentStyle={{ backgroundColor: "#0f172a", borderColor: "#334155", color: "#f8fafc" }} />
+                <Tooltip contentStyle={tooltipStyle} />
                 <Legend />
               </PieChart>
             </ResponsiveContainer>
@@ -106,14 +134,85 @@ function AnalyticsContent({ session }: { session: Identity }) {
           <div className="h-72">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={workloadData}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
                 <XAxis dataKey="name" stroke="#94a3b8" fontSize={12} />
                 <YAxis stroke="#94a3b8" fontSize={12} />
-                <Tooltip contentStyle={{ backgroundColor: "#0f172a", borderColor: "#334155", color: "#f8fafc" }} />
+                <Tooltip contentStyle={tooltipStyle} />
                 <Legend />
                 <Bar dataKey="current" name="Current Workload" fill="#6366f1" radius={[4, 4, 0, 0]} />
                 <Bar dataKey="capacity" name="Max Capacity" fill="#334155" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
+          </div>
+        </div>
+
+        <div className="p-5 rounded-xl bg-slate-900 border border-slate-800 shadow-lg shadow-slate-950/60">
+          <h3 className="text-sm font-semibold text-white mb-4">Task Priority Breakdown</h3>
+          <div className="h-72">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={priorityData}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
+                <XAxis dataKey="name" stroke="#94a3b8" fontSize={12} />
+                <YAxis stroke="#94a3b8" fontSize={12} allowDecimals={false} />
+                <Tooltip contentStyle={tooltipStyle} />
+                <Bar dataKey="count" name="Tasks" fill="#10b981" radius={[4, 4, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+
+        <div className="p-5 rounded-xl bg-slate-900 border border-slate-800 shadow-lg shadow-slate-950/60">
+          <h3 className="text-sm font-semibold text-white mb-4">Employee Utilization (%)</h3>
+          <div className="h-72">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={workloadData}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
+                <XAxis dataKey="name" stroke="#94a3b8" fontSize={12} />
+                <YAxis stroke="#94a3b8" fontSize={12} domain={[0, 100]} />
+                <Tooltip contentStyle={tooltipStyle} />
+                <Bar dataKey="utilization" name="Utilization %" fill="#f59e0b" radius={[4, 4, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+
+        <div className="p-5 rounded-xl bg-slate-900 border border-slate-800 shadow-lg shadow-slate-950/60">
+          <h3 className="text-sm font-semibold text-white mb-4">Disturbance Breakdown</h3>
+          <div className="h-72">
+            <ResponsiveContainer width="100%" height="100%">
+              <PieChart>
+                <Pie data={disturbanceTypes} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={90} label>
+                  {disturbanceTypes.map((_, idx) => (
+                    <Cell key={idx} fill={DISTURBANCE_COLORS[idx % DISTURBANCE_COLORS.length]} />
+                  ))}
+                </Pie>
+                <Tooltip contentStyle={tooltipStyle} />
+                <Legend />
+              </PieChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+
+        <div className="p-5 rounded-xl bg-slate-900 border border-slate-800 shadow-lg shadow-slate-950/60">
+          <h3 className="text-sm font-semibold text-white mb-4">Actual vs Estimated Hours (Completed)</h3>
+          <div className="h-72">
+            {actualVsEstimated.length > 0 ? (
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={actualVsEstimated}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
+                  <XAxis dataKey="name" stroke="#94a3b8" fontSize={11} />
+                  <YAxis stroke="#94a3b8" fontSize={12} />
+                  <Tooltip contentStyle={tooltipStyle} />
+                  <Legend />
+                  <Bar dataKey="estimated" name="Estimated" fill="#6366f1" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="actual" name="Actual" fill="#10b981" radius={[4, 4, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            ) : (
+              <div className="h-full flex items-center justify-center text-xs text-slate-500">
+                Complete tasks with actual hours to see this comparison.
+              </div>
+            )}
           </div>
         </div>
       </div>
