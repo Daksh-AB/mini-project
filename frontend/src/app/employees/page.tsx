@@ -16,6 +16,7 @@ function EmployeesContent({ session }: { session: Identity }) {
   const [editSkills, setEditSkills] = useState("");
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
+  const [search, setSearch] = useState("");
 
   async function loadEmployees() {
     try {
@@ -81,6 +82,7 @@ function EmployeesContent({ session }: { session: Identity }) {
   }
 
   const isManager = session.role === "manager";
+  const visibleEmployees = employees.filter((employee) => `${employee.name ?? ""} ${employee.skills ?? ""}`.toLowerCase().includes(search.toLowerCase()));
 
   return (
     <div className="space-y-6">
@@ -108,6 +110,7 @@ function EmployeesContent({ session }: { session: Identity }) {
       )}
 
       <div className="rounded-xl bg-slate-900 border border-slate-800 overflow-x-auto">
+        <div className="p-3 border-b border-slate-800"><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search employees or skills..." className="w-full md:w-96 px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-sm text-white" /></div>
         <table className="w-full text-left text-sm">
           <thead className="border-b border-slate-800 text-xs text-slate-400">
             <tr>
@@ -120,7 +123,7 @@ function EmployeesContent({ session }: { session: Identity }) {
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-800">
-            {employees.map((emp, idx) => {
+            {visibleEmployees.map((emp, idx) => {
               const id = Number(emp.employee_id ?? emp.id);
               const isEditing = editingId === id;
               return (
@@ -173,6 +176,7 @@ function EmployeesContent({ session }: { session: Identity }) {
                 </tr>
               );
             })}
+            {visibleEmployees.length === 0 && <tr><td colSpan={isManager ? 6 : 5} className="p-8 text-center text-sm text-slate-500">No employees match this search.</td></tr>}
           </tbody>
         </table>
       </div>

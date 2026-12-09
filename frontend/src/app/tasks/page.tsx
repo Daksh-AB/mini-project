@@ -19,6 +19,8 @@ function TasksContent({ session }: { session: Identity }) {
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [nlQuery, setNlQuery] = useState("");
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("All");
 
   function handleQuickParse() {
     if (!nlQuery.trim()) return;
@@ -122,6 +124,10 @@ function TasksContent({ session }: { session: Identity }) {
   }
 
   const isManager = session.role === "manager";
+  const visibleTasks = tasks.filter((task) => {
+    const matchesSearch = `${task.title ?? ""} ${task.required_skills ?? ""}`.toLowerCase().includes(search.toLowerCase());
+    return matchesSearch && (statusFilter === "All" || task.status === statusFilter);
+  });
 
   return (
     <div className="space-y-6">
@@ -175,6 +181,7 @@ function TasksContent({ session }: { session: Identity }) {
       )}
 
       <div className="rounded-xl bg-slate-900 border border-slate-800 overflow-x-auto">
+        <div className="p-3 border-b border-slate-800 flex flex-wrap gap-2"><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search tasks or skills..." className="flex-1 min-w-[220px] px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-sm text-white" /><select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-sm text-white"><option>All</option><option>Pending</option><option>In Progress</option><option>Completed</option><option>Delayed</option></select></div>
         <table className="w-full text-left text-sm">
           <thead className="border-b border-slate-800 text-xs text-slate-400">
             <tr>
@@ -188,7 +195,7 @@ function TasksContent({ session }: { session: Identity }) {
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-800">
-            {tasks.map((task, idx) => {
+            {visibleTasks.map((task, idx) => {
               const id = Number(task.task_id ?? task.id);
               const isEditing = editingId === id;
               return (
@@ -252,6 +259,7 @@ function TasksContent({ session }: { session: Identity }) {
                 </tr>
               );
             })}
+            {visibleTasks.length === 0 && <tr><td colSpan={isManager ? 7 : 6} className="p-8 text-center text-sm text-slate-500">No tasks match these filters.</td></tr>}
           </tbody>
         </table>
       </div>
