@@ -361,3 +361,15 @@ def get_audit(current_user: dict = Depends(require_manager)) -> dict:
     finally:
         connection.close()
     return {"assignments": assignments, "reallocations": reallocations}
+
+
+@router.get("/model/evaluation")
+def model_evaluation(current_user: dict = Depends(require_user)) -> dict:
+    del current_user
+    import json
+    from pathlib import Path
+
+    eval_path = Path("models/model_evaluation.json")
+    if not eval_path.exists():
+        return {"available": False}
+    return {"available": True, **json.loads(eval_path.read_text(encoding="utf-8"))}
