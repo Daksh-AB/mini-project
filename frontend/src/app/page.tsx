@@ -132,6 +132,25 @@ export default function Home() {
     }
   }
 
+  async function completeTask(taskId: number) {
+    try {
+      const response = await fetch(`${API_BASE}/api/v1/tasks/${taskId}/status`, {
+        method: "PATCH",
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ status: "Completed" }),
+      });
+      if (!response.ok) {
+        const result = await response.json().catch(() => ({}));
+        throw new Error(result.detail ?? "Unable to complete task.");
+      }
+      const workspace = await loadWorkspace(token);
+      await loadOperations(token, workspace.tasks);
+      setNotice("Task marked as completed.");
+    } catch (caught) {
+      setNotice(caught instanceof Error ? caught.message : "Unable to complete task.");
+    }
+  }
+
   async function handleLogin(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setLoading(true);
@@ -257,6 +276,7 @@ export default function Home() {
           <DataCard title="Team" items={employees} primaryKey="name" secondaryKey="availability" empty="No employees yet." />
           <DataCard title="Tasks" items={tasks} primaryKey="title" secondaryKey="status" empty="No tasks yet." />
         </section>
+        {identity.role === "manager" && <TaskActions tasks={tasks} onComplete={completeTask} />}
         {identity.role === "manager" && <section className="mt-8 grid gap-6 lg:grid-cols-2">
           <CreateCard title="Add employee" onSubmit={handleEmployeeSubmit} fields={<><input required className="rounded-xl border border-[#d9d5cc] p-3" placeholder="Name" value={employeeName} onChange={(event) => setEmployeeName(event.target.value)} /><input required className="rounded-xl border border-[#d9d5cc] p-3" placeholder="Skills, comma separated" value={employeeSkills} onChange={(event) => setEmployeeSkills(event.target.value)} /></>} />
           <CreateCard title="Add task" onSubmit={handleTaskSubmit} fields={<><input required className="rounded-xl border border-[#d9d5cc] p-3" placeholder="Task title" value={taskTitle} onChange={(event) => setTaskTitle(event.target.value)} /><input required className="rounded-xl border border-[#d9d5cc] p-3" placeholder="Required skills" value={taskSkills} onChange={(event) => setTaskSkills(event.target.value)} /><input required min="0.1" step="0.1" type="number" className="rounded-xl border border-[#d9d5cc] p-3" placeholder="Estimated hours" value={taskHours} onChange={(event) => setTaskHours(event.target.value)} /></>} />
@@ -278,6 +298,11 @@ export default function Home() {
 
 function CreateCard({ title, fields, onSubmit }: { title: string; fields: ReactNode; onSubmit: (event: FormEvent<HTMLFormElement>) => void }) {
   return <form className="rounded-2xl bg-white p-6 shadow-sm" onSubmit={onSubmit}><h2 className="text-xl font-bold">{title}</h2><div className="mt-4 grid gap-3">{fields}<button className="rounded-xl bg-[#0f766e] p-3 font-bold text-white hover:bg-[#0b625c]" type="submit">Save</button></div></form>;
+}
+
+function TaskActions({ tasks, onComplete }: { tasks: RecordItem[]; onComplete: (taskId: number) => void }) {
+  const openTasks = tasks.filter((task) => task.status !== "Completed");
+  return <section className="mt-8 rounded-2xl bg-white p-6 shadow-sm"><h2 className="text-xl font-bold">Task actions</h2>{openTasks.length === 0 ? <p className="mt-3 text-[#617684]">No open tasks.</p> : <div className="mt-4 grid gap-3">{openTasks.slice(0, 8).map((task) => <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[#f7f5f0] p-3" key={String(task.task_id)}><div><p className="font-semibold">{String(task.title ?? "Untitled task")}</p><p className="text-sm text-[#617684]">{String(task.status ?? "Pending")}</p></div><button className="rounded-lg bg-[#0f766e] px-3 py-2 text-sm font-bold text-white hover:bg-[#0b625c]" type="button" onClick={() => onComplete(Number(task.task_id))}>Mark completed</button></div>)}</div>}</section>;
 }
 
 function ActionCard({ title, description, actionLabel, onAction, disabled }: { title: string; description: string; actionLabel: string; onAction: () => void; disabled: boolean }) {

@@ -1,5 +1,7 @@
 """Typed API request and response schemas."""
 
+from typing import Literal
+
 from pydantic import BaseModel, Field
 
 
@@ -33,6 +35,10 @@ class TaskCreate(BaseModel):
     priority: str = Field(default="Medium")
     estimated_hours: float = Field(gt=0)
     task_complexity: float = Field(default=3, ge=1, le=10)
+
+
+class TaskStatusUpdate(BaseModel):
+    status: Literal["Pending", "In Progress", "Completed", "Delayed"]
 
 
 class AssignmentCreate(BaseModel):

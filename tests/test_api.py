@@ -54,6 +54,7 @@ class ApiTests(unittest.TestCase):
         paths = app.openapi()["paths"]
         self.assertIn("/api/v1/employees", paths)
         self.assertIn("/api/v1/tasks", paths)
+        self.assertIn("/api/v1/tasks/{task_id}/status", paths)
         self.assertIn("/api/v1/reports/{period}", paths)
         self.assertIn("/api/v1/allocation/recommendations/{task_id}", paths)
         self.assertIn("/api/v1/allocation/assign", paths)

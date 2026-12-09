@@ -1,10 +1,10 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 
-from api.schemas import TaskCreate
+from api.schemas import TaskCreate, TaskStatusUpdate
 from api.security import require_manager, require_user
 from api.serializers import records
 from database import get_connection
-from modules.tasks import add_task, get_all_tasks
+from modules.tasks import add_task, get_all_tasks, update_task_status
 
 
 router = APIRouter(prefix="/tasks", tags=["tasks"])
@@ -26,6 +26,21 @@ def create_task(payload: TaskCreate, current_user: dict = Depends(require_manage
     connection = get_connection()
     try:
         task = connection.execute("SELECT * FROM tasks ORDER BY task_id DESC LIMIT 1").fetchone()
+        return records([task])[0]
+    finally:
+        connection.close()
+
+
+@router.patch("/{task_id}/status")
+def update_status(task_id: int, payload: TaskStatusUpdate, current_user: dict = Depends(require_manager)) -> dict:
+    del current_user
+    if not update_task_status(task_id, payload.status):
+        raise HTTPException(status_code=400, detail="Task status could not be updated.")
+    connection = get_connection()
+    try:
+        task = connection.execute("SELECT * FROM tasks WHERE task_id = ?", (task_id,)).fetchone()
+        if task is None:
+            raise HTTPException(status_code=404, detail="Task not found.")
         return records([task])[0]
     finally:
         connection.close()
