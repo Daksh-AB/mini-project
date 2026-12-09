@@ -28,8 +28,8 @@ function DisturbancesContent({ session }: { session: Identity }) {
       setDisturbances(dists);
       setEmployees(emps);
       setTasks(tks);
-      if (emps.length > 0 && !employeeId) setEmployeeId(String(emps[0].id));
-      if (tks.length > 0 && !taskId) setTaskId(String(tks[0].id));
+      if (emps.length > 0 && !employeeId) setEmployeeId(String(emps[0].employee_id ?? emps[0].id));
+      if (tks.length > 0 && !taskId) setTaskId(String(tks[0].task_id ?? tks[0].id));
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load disturbances");
     }
@@ -121,18 +121,20 @@ function DisturbancesContent({ session }: { session: Identity }) {
             <div>
               <label className="block text-xs text-slate-400 mb-1">Task</label>
               <select value={taskId} onChange={(e) => setTaskId(e.target.value)} className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-sm text-white">
-                {tasks.map((t) => (
-                  <option key={String(t.id)} value={String(t.id)}>#{String(t.id)} — {String(t.title)}</option>
-                ))}
+                {tasks.map((t) => {
+                  const tid = String(t.task_id ?? t.id);
+                  return <option key={tid} value={tid}>#{tid} — {String(t.title)}</option>;
+                })}
               </select>
             </div>
           ) : (
             <div>
               <label className="block text-xs text-slate-400 mb-1">Employee</label>
               <select value={employeeId} onChange={(e) => setEmployeeId(e.target.value)} className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-sm text-white">
-                {employees.map((emp) => (
-                  <option key={String(emp.id)} value={String(emp.id)}>#{String(emp.id)} — {String(emp.name)}</option>
-                ))}
+                {employees.map((emp) => {
+                  const eid = String(emp.employee_id ?? emp.id);
+                  return <option key={eid} value={eid}>#{eid} — {String(emp.name)}</option>;
+                })}
               </select>
             </div>
           )}
@@ -167,11 +169,11 @@ function DisturbancesContent({ session }: { session: Identity }) {
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-800">
-            {disturbances.map((d) => {
-              const id = Number(d.id);
+            {disturbances.map((d, idx) => {
+              const id = Number(d.disturbance_id ?? d.id);
               return (
-                <tr key={id}>
-                  <td className="p-3 text-slate-400">{id}</td>
+                <tr key={id || idx} className="hover:bg-slate-800/40 transition-colors">
+                  <td className="p-3 text-slate-400 font-mono text-xs">#{idx + 1} (ID: {id})</td>
                   <td className="p-3 font-medium text-white">{String(d.disturbance_type ?? d.type ?? "")}</td>
                   <td className="p-3 text-slate-300">{String(d.description ?? "")}</td>
                   <td className="p-3">

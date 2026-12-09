@@ -35,8 +35,8 @@ function PredictionsContent({ session }: { session: Identity }) {
       setTasks(tks);
       setEmployees(emps);
       setHistory(hist);
-      if (tks.length > 0 && !taskId) setTaskId(String(tks[0].id));
-      if (emps.length > 0 && !employeeId) setEmployeeId(String(emps[0].id));
+      if (tks.length > 0 && !taskId) setTaskId(String(tks[0].task_id ?? tks[0].id));
+      if (emps.length > 0 && !employeeId) setEmployeeId(String(emps[0].employee_id ?? emps[0].id));
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load prediction data");
     }
@@ -79,17 +79,19 @@ function PredictionsContent({ session }: { session: Identity }) {
         <div>
           <label className="block text-xs text-slate-400 mb-1">Task</label>
           <select value={taskId} onChange={(e) => setTaskId(e.target.value)} className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-sm text-white">
-            {tasks.map((t) => (
-              <option key={String(t.id)} value={String(t.id)}>#{String(t.id)} — {String(t.title)}</option>
-            ))}
+            {tasks.map((t) => {
+              const tid = String(t.task_id ?? t.id);
+              return <option key={tid} value={tid}>#{tid} — {String(t.title)}</option>;
+            })}
           </select>
         </div>
         <div>
           <label className="block text-xs text-slate-400 mb-1">Employee</label>
           <select value={employeeId} onChange={(e) => setEmployeeId(e.target.value)} className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-sm text-white">
-            {employees.map((emp) => (
-              <option key={String(emp.id)} value={String(emp.id)}>#{String(emp.id)} — {String(emp.name)}</option>
-            ))}
+            {employees.map((emp) => {
+              const eid = String(emp.employee_id ?? emp.id);
+              return <option key={eid} value={eid}>#{eid} — {String(emp.name)}</option>;
+            })}
           </select>
         </div>
         <label className="flex items-center gap-2 text-xs text-slate-300 py-2">

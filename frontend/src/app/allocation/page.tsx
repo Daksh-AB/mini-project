@@ -18,7 +18,7 @@ function AllocationContent({ session }: { session: Identity }) {
       const pending = data.filter((t) => t.status === "Pending");
       setTasks(pending);
       if (pending.length > 0 && !selectedTaskId) {
-        setSelectedTaskId(String(pending[0].id));
+        setSelectedTaskId(String(pending[0].task_id ?? pending[0].id));
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load tasks");
@@ -68,11 +68,14 @@ function AllocationContent({ session }: { session: Identity }) {
           className="w-full md:w-96 px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-sm text-white"
         >
           {tasks.length === 0 && <option value="">No pending tasks</option>}
-          {tasks.map((t) => (
-            <option key={String(t.id)} value={String(t.id)}>
-              #{String(t.id)} — {String(t.title)} ({String(t.priority)})
-            </option>
-          ))}
+          {tasks.map((t) => {
+            const tid = String(t.task_id ?? t.id);
+            return (
+              <option key={tid} value={tid}>
+                #{tid} — {String(t.title)} ({String(t.priority)})
+              </option>
+            );
+          })}
         </select>
       </div>
 
@@ -88,11 +91,11 @@ function AllocationContent({ session }: { session: Identity }) {
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-800">
-            {recommendations.map((rec) => {
-              const empId = Number(rec.employee_id);
+            {recommendations.map((rec, idx) => {
+              const empId = Number(rec.employee_id ?? rec.id);
               return (
-                <tr key={empId}>
-                  <td className="p-3 font-medium text-white">{String(rec.name ?? rec.employee_name ?? empId)}</td>
+                <tr key={empId || idx} className="hover:bg-slate-800/40 transition-colors">
+                  <td className="p-3 font-medium text-white">#{idx + 1} {String(rec.name ?? rec.employee_name ?? empId)}</td>
                   <td className="p-3 text-indigo-300 font-semibold">{Number(rec.score ?? 0).toFixed(2)}</td>
                   <td className="p-3 text-slate-300">{String(rec.skill_match ?? "-")}</td>
                   <td className="p-3 text-slate-300">{String(rec.current_workload ?? "-")} / {String(rec.max_capacity ?? "-")}</td>

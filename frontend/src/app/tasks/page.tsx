@@ -152,12 +152,12 @@ function TasksContent({ session }: { session: Identity }) {
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-800">
-            {tasks.map((task) => {
-              const id = Number(task.id);
+            {tasks.map((task, idx) => {
+              const id = Number(task.task_id ?? task.id);
               const isEditing = editingId === id;
               return (
-                <tr key={id}>
-                  <td className="p-3 text-slate-400">{id}</td>
+                <tr key={id || idx} className="hover:bg-slate-800/40 transition-colors">
+                  <td className="p-3 text-slate-400 font-mono text-xs">#{idx + 1} (ID: {id})</td>
                   <td className="p-3 font-medium text-white">
                     {isEditing ? (
                       <input value={editTitle} onChange={(e) => setEditTitle(e.target.value)} className="px-2 py-1 rounded bg-slate-950 border border-slate-700 text-sm text-white" />

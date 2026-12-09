@@ -43,21 +43,21 @@ function DashboardContent({ session }: { session: Identity }) {
       )}
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="p-4 rounded-xl bg-slate-900 border border-slate-800">
+        <div className="p-4 rounded-xl bg-slate-900 border border-slate-800 shadow-lg shadow-slate-950/60 hover:-translate-y-0.5 hover:border-indigo-500/50 transition-all duration-200">
           <p className="text-xs text-slate-400">Employees</p>
           <p className="text-2xl font-bold text-white mt-1">{employees.length}</p>
         </div>
-        <div className="p-4 rounded-xl bg-slate-900 border border-slate-800">
+        <div className="p-4 rounded-xl bg-slate-900 border border-slate-800 shadow-lg shadow-slate-950/60 hover:-translate-y-0.5 hover:border-indigo-500/50 transition-all duration-200">
           <p className="text-xs text-slate-400">Active / Pending Tasks</p>
           <p className="text-2xl font-bold text-white mt-1">
             {activeTasks} / {pendingTasks}
           </p>
         </div>
-        <div className="p-4 rounded-xl bg-slate-900 border border-slate-800">
+        <div className="p-4 rounded-xl bg-slate-900 border border-slate-800 shadow-lg shadow-slate-950/60 hover:-translate-y-0.5 hover:border-emerald-500/50 transition-all duration-200">
           <p className="text-xs text-slate-400">Completed Tasks</p>
           <p className="text-2xl font-bold text-emerald-400 mt-1">{completedTasks}</p>
         </div>
-        <div className="p-4 rounded-xl bg-slate-900 border border-slate-800">
+        <div className="p-4 rounded-xl bg-slate-900 border border-slate-800 shadow-lg shadow-slate-950/60 hover:-translate-y-0.5 hover:border-amber-500/50 transition-all duration-200">
           <p className="text-xs text-slate-400">Active Disturbances</p>
           <p className="text-2xl font-bold text-amber-400 mt-1">{activeDisturbances}</p>
         </div>
@@ -79,15 +79,15 @@ function DashboardContent({ session }: { session: Identity }) {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <Link href="/allocation" className="p-5 rounded-xl bg-slate-900 border border-slate-800 hover:border-indigo-500 transition-colors">
+        <Link href="/allocation" className="p-5 rounded-xl bg-slate-900 border border-slate-800 shadow-lg shadow-slate-950/60 hover:-translate-y-0.5 hover:border-indigo-500 transition-all duration-200">
           <h4 className="font-semibold text-white">Task Allocation</h4>
           <p className="text-xs text-slate-400 mt-1">Get AI-ranked employee recommendations and assign tasks.</p>
         </Link>
-        <Link href="/disturbances" className="p-5 rounded-xl bg-slate-900 border border-slate-800 hover:border-indigo-500 transition-colors">
+        <Link href="/disturbances" className="p-5 rounded-xl bg-slate-900 border border-slate-800 shadow-lg shadow-slate-950/60 hover:-translate-y-0.5 hover:border-indigo-500 transition-all duration-200">
           <h4 className="font-semibold text-white">Disturbances</h4>
           <p className="text-xs text-slate-400 mt-1">Report unavailability, workload overload, or task delays.</p>
         </Link>
-        <Link href="/predictions" className="p-5 rounded-xl bg-slate-900 border border-slate-800 hover:border-indigo-500 transition-colors">
+        <Link href="/predictions" className="p-5 rounded-xl bg-slate-900 border border-slate-800 shadow-lg shadow-slate-950/60 hover:-translate-y-0.5 hover:border-indigo-500 transition-all duration-200">
           <h4 className="font-semibold text-white">ML Predictions</h4>
           <p className="text-xs text-slate-400 mt-1">Predict task completion time and inspect contributing factors.</p>
         </Link>
