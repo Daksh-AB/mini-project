@@ -14,7 +14,9 @@ router = APIRouter(prefix="/auth", tags=["authentication"])
 _RATE_LIMIT_BUCKETS: dict[str, list[float]] = defaultdict(list)
 
 
-def _check_rate_limit(request: Request, limit: int = 15, window_sec: int = 60) -> None:
+def _check_rate_limit(request: Request | None, limit: int = 15, window_sec: int = 60) -> None:
+    if request is None:
+        return
     ip = request.client.host if request.client else "unknown"
     now = time.time()
     recent = [t for t in _RATE_LIMIT_BUCKETS[ip] if now - t < window_sec]
@@ -28,7 +30,7 @@ def _check_rate_limit(request: Request, limit: int = 15, window_sec: int = 60) -
 
 
 @router.post("/login", response_model=LoginResponse)
-def login(payload: LoginRequest, request: Request) -> LoginResponse:
+def login(payload: LoginRequest, request: Request = None) -> LoginResponse:
     _check_rate_limit(request)
     identity = authenticate_user(payload.username, payload.password)
     if identity is None:
@@ -37,7 +39,7 @@ def login(payload: LoginRequest, request: Request) -> LoginResponse:
 
 
 @router.post("/signup", response_model=LoginResponse, status_code=status.HTTP_201_CREATED)
-def signup(payload: SignupRequest, request: Request) -> LoginResponse:
+def signup(payload: SignupRequest, request: Request = None) -> LoginResponse:
     _check_rate_limit(request)
     username = payload.username.strip()
     connection = get_connection()
