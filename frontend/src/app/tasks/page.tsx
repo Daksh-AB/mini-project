@@ -19,7 +19,7 @@ function TasksContent({ session }: { session: Identity }) {
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [nlQuery, setNlQuery] = useState("");
-  const [viewMode, setViewMode] = useState<"table" | "kanban">("table");
+  const [viewMode, setViewMode] = useState<"table" | "kanban" | "timeline">("table");
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
 
@@ -205,13 +205,50 @@ function TasksContent({ session }: { session: Identity }) {
           >
             Kanban Board
           </button>
+          <button
+            onClick={() => setViewMode("timeline")}
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${viewMode === "timeline" ? "bg-indigo-600 text-white" : "bg-slate-800 text-slate-300"}`}
+          >
+            Timeline
+          </button>
         </div>
         <span className="text-xs text-slate-400">
           SLA Alerts: {tasks.filter((t) => t.status === "Delayed" || t.priority === "Critical").length} high-risk
         </span>
       </div>
 
-      {viewMode === "kanban" ? (
+      {viewMode === "timeline" ? (
+        <div className="p-5 rounded-xl bg-slate-900 border border-slate-800 space-y-3">
+          <h3 className="text-sm font-semibold text-white">Task Effort &amp; Schedule Timeline</h3>
+          <div className="space-y-3">
+            {tasks.map((t, idx) => {
+              const id = Number(t.task_id ?? t.id);
+              const hrs = Number(t.estimated_hours ?? 1);
+              const widthPct = Math.min(100, Math.max(12, Math.round((hrs / 24) * 100)));
+              const color =
+                t.status === "Completed"
+                  ? "bg-emerald-500"
+                  : t.status === "Delayed"
+                    ? "bg-red-500"
+                    : t.status === "In Progress"
+                      ? "bg-indigo-500"
+                      : "bg-amber-500";
+              return (
+                <div key={id || idx} className="space-y-1">
+                  <div className="flex justify-between text-xs">
+                    <span className="text-white font-medium">#{id} {String(t.title ?? "")}</span>
+                    <span className="text-slate-400">{hrs}h · {String(t.status ?? "Pending")}</span>
+                  </div>
+                  <div className="h-3 rounded-full bg-slate-950 border border-slate-800 overflow-hidden">
+                    <div className={`h-full ${color} rounded-full transition-all duration-300`} style={{ width: `${widthPct}%` }} />
+                  </div>
+                </div>
+              );
+            })}
+            {tasks.length === 0 && <p className="text-xs text-slate-500 text-center py-4">No tasks to display.</p>}
+          </div>
+        </div>
+      ) : viewMode === "kanban" ? (
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
           {(["Pending", "In Progress", "Completed", "Delayed"] as const).map((col) => {
             const colTasks = tasks.filter((t) => (t.status ?? "Pending") === col);

@@ -44,6 +44,9 @@ export default function AppShell({
   const [lightMode, setLightMode] = useState(false);
   const [cmdOpen, setCmdOpen] = useState(false);
   const [cmdQuery, setCmdQuery] = useState("");
+  const [archOpen, setArchOpen] = useState(false);
+  const [archLatency, setArchLatency] = useState<number | null>(null);
+  const [archHealth, setArchHealth] = useState<{ database?: boolean; model?: boolean; ready?: boolean } | null>(null);
 
   useEffect(() => {
     const saved = getSavedSession();
@@ -95,11 +98,60 @@ export default function AppShell({
     document.documentElement.classList.toggle("light", next);
   }
 
+  async function openArchitecture() {
+    setArchOpen(true);
+    const start = performance.now();
+    try {
+      const { API_BASE } = await import("@/lib/api");
+      const res = await fetch(`${API_BASE}/api/v1/health`);
+      const data = await res.json();
+      setArchLatency(Math.round(performance.now() - start));
+      setArchHealth(data);
+    } catch {
+      setArchLatency(null);
+      setArchHealth(null);
+    }
+  }
+
   if (!checked || !session) {
     return (
       <div className="min-h-screen bg-slate-950 text-slate-200 flex items-center justify-center">
         <p className="text-sm text-slate-400">Loading workspace...</p>
-      </div>
+        {archOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={() => setArchOpen(false)}
+        >
+          <div
+            className="w-full max-w-lg rounded-2xl bg-slate-900 border border-slate-700 p-6 shadow-2xl space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="text-base font-bold text-white">Live System Architecture</h3>
+              <button onClick={() => setArchOpen(false)} className="text-xs text-slate-400 hover:text-white cursor-pointer">Close</button>
+            </div>
+            <div className="grid grid-cols-2 gap-3 text-xs">
+              <div className="p-3 rounded-xl bg-slate-950 border border-slate-800">
+                <p className="text-slate-400">Frontend</p>
+                <p className="text-white font-semibold mt-0.5">Next.js 16 (Vercel)</p>
+              </div>
+              <div className="p-3 rounded-xl bg-slate-950 border border-slate-800">
+                <p className="text-slate-400">Backend API</p>
+                <p className="text-white font-semibold mt-0.5">FastAPI (Render) {archLatency !== null ? `· ${archLatency}ms` : ""}</p>
+              </div>
+              <div className="p-3 rounded-xl bg-slate-950 border border-slate-800">
+                <p className="text-slate-400">Database</p>
+                <p className="text-emerald-400 font-semibold mt-0.5">{archHealth?.database ? "Neon PostgreSQL (Connected)" : "Checking..."}</p>
+              </div>
+              <div className="p-3 rounded-xl bg-slate-950 border border-slate-800">
+                <p className="text-slate-400">ML Engine</p>
+                <p className="text-indigo-400 font-semibold mt-0.5">{archHealth?.model ? "Scikit-Learn (Loaded)" : "Checking..."}</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
     );
   }
 
@@ -130,7 +182,41 @@ export default function AppShell({
             <div>
               <h1 className="text-base font-bold tracking-tight">Task Allocation</h1>
               <p className="text-xs text-slate-400 mt-0.5">Human-Aware Operations</p>
+              {archOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={() => setArchOpen(false)}
+        >
+          <div
+            className="w-full max-w-lg rounded-2xl bg-slate-900 border border-slate-700 p-6 shadow-2xl space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="text-base font-bold text-white">Live System Architecture</h3>
+              <button onClick={() => setArchOpen(false)} className="text-xs text-slate-400 hover:text-white cursor-pointer">Close</button>
             </div>
+            <div className="grid grid-cols-2 gap-3 text-xs">
+              <div className="p-3 rounded-xl bg-slate-950 border border-slate-800">
+                <p className="text-slate-400">Frontend</p>
+                <p className="text-white font-semibold mt-0.5">Next.js 16 (Vercel)</p>
+              </div>
+              <div className="p-3 rounded-xl bg-slate-950 border border-slate-800">
+                <p className="text-slate-400">Backend API</p>
+                <p className="text-white font-semibold mt-0.5">FastAPI (Render) {archLatency !== null ? `· ${archLatency}ms` : ""}</p>
+              </div>
+              <div className="p-3 rounded-xl bg-slate-950 border border-slate-800">
+                <p className="text-slate-400">Database</p>
+                <p className="text-emerald-400 font-semibold mt-0.5">{archHealth?.database ? "Neon PostgreSQL (Connected)" : "Checking..."}</p>
+              </div>
+              <div className="p-3 rounded-xl bg-slate-950 border border-slate-800">
+                <p className="text-slate-400">ML Engine</p>
+                <p className="text-indigo-400 font-semibold mt-0.5">{archHealth?.model ? "Scikit-Learn (Loaded)" : "Checking..."}</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
             <button
               onClick={toggleTheme}
               title="Toggle theme"
@@ -138,7 +224,41 @@ export default function AppShell({
             >
               {lightMode ? "Dark" : "Light"}
             </button>
+            {archOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={() => setArchOpen(false)}
+        >
+          <div
+            className="w-full max-w-lg rounded-2xl bg-slate-900 border border-slate-700 p-6 shadow-2xl space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="text-base font-bold text-white">Live System Architecture</h3>
+              <button onClick={() => setArchOpen(false)} className="text-xs text-slate-400 hover:text-white cursor-pointer">Close</button>
+            </div>
+            <div className="grid grid-cols-2 gap-3 text-xs">
+              <div className="p-3 rounded-xl bg-slate-950 border border-slate-800">
+                <p className="text-slate-400">Frontend</p>
+                <p className="text-white font-semibold mt-0.5">Next.js 16 (Vercel)</p>
+              </div>
+              <div className="p-3 rounded-xl bg-slate-950 border border-slate-800">
+                <p className="text-slate-400">Backend API</p>
+                <p className="text-white font-semibold mt-0.5">FastAPI (Render) {archLatency !== null ? `· ${archLatency}ms` : ""}</p>
+              </div>
+              <div className="p-3 rounded-xl bg-slate-950 border border-slate-800">
+                <p className="text-slate-400">Database</p>
+                <p className="text-emerald-400 font-semibold mt-0.5">{archHealth?.database ? "Neon PostgreSQL (Connected)" : "Checking..."}</p>
+              </div>
+              <div className="p-3 rounded-xl bg-slate-950 border border-slate-800">
+                <p className="text-slate-400">ML Engine</p>
+                <p className="text-indigo-400 font-semibold mt-0.5">{archHealth?.model ? "Scikit-Learn (Loaded)" : "Checking..."}</p>
+              </div>
+            </div>
           </div>
+        </div>
+      )}
+    </div>
 
           <button
             onClick={() => {
@@ -172,7 +292,41 @@ export default function AppShell({
               );
             })}
           </nav>
+          {archOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={() => setArchOpen(false)}
+        >
+          <div
+            className="w-full max-w-lg rounded-2xl bg-slate-900 border border-slate-700 p-6 shadow-2xl space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="text-base font-bold text-white">Live System Architecture</h3>
+              <button onClick={() => setArchOpen(false)} className="text-xs text-slate-400 hover:text-white cursor-pointer">Close</button>
+            </div>
+            <div className="grid grid-cols-2 gap-3 text-xs">
+              <div className="p-3 rounded-xl bg-slate-950 border border-slate-800">
+                <p className="text-slate-400">Frontend</p>
+                <p className="text-white font-semibold mt-0.5">Next.js 16 (Vercel)</p>
+              </div>
+              <div className="p-3 rounded-xl bg-slate-950 border border-slate-800">
+                <p className="text-slate-400">Backend API</p>
+                <p className="text-white font-semibold mt-0.5">FastAPI (Render) {archLatency !== null ? `· ${archLatency}ms` : ""}</p>
+              </div>
+              <div className="p-3 rounded-xl bg-slate-950 border border-slate-800">
+                <p className="text-slate-400">Database</p>
+                <p className="text-emerald-400 font-semibold mt-0.5">{archHealth?.database ? "Neon PostgreSQL (Connected)" : "Checking..."}</p>
+              </div>
+              <div className="p-3 rounded-xl bg-slate-950 border border-slate-800">
+                <p className="text-slate-400">ML Engine</p>
+                <p className="text-indigo-400 font-semibold mt-0.5">{archHealth?.model ? "Scikit-Learn (Loaded)" : "Checking..."}</p>
+              </div>
+            </div>
+          </div>
         </div>
+      )}
+    </div>
 
         <div className="hidden md:block pt-4 border-t border-slate-800/60 mt-6 space-y-3">
           <div>
@@ -190,21 +344,129 @@ export default function AppShell({
                 </option>
               ))}
             </select>
+            {archOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={() => setArchOpen(false)}
+        >
+          <div
+            className="w-full max-w-lg rounded-2xl bg-slate-900 border border-slate-700 p-6 shadow-2xl space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="text-base font-bold text-white">Live System Architecture</h3>
+              <button onClick={() => setArchOpen(false)} className="text-xs text-slate-400 hover:text-white cursor-pointer">Close</button>
+            </div>
+            <div className="grid grid-cols-2 gap-3 text-xs">
+              <div className="p-3 rounded-xl bg-slate-950 border border-slate-800">
+                <p className="text-slate-400">Frontend</p>
+                <p className="text-white font-semibold mt-0.5">Next.js 16 (Vercel)</p>
+              </div>
+              <div className="p-3 rounded-xl bg-slate-950 border border-slate-800">
+                <p className="text-slate-400">Backend API</p>
+                <p className="text-white font-semibold mt-0.5">FastAPI (Render) {archLatency !== null ? `· ${archLatency}ms` : ""}</p>
+              </div>
+              <div className="p-3 rounded-xl bg-slate-950 border border-slate-800">
+                <p className="text-slate-400">Database</p>
+                <p className="text-emerald-400 font-semibold mt-0.5">{archHealth?.database ? "Neon PostgreSQL (Connected)" : "Checking..."}</p>
+              </div>
+              <div className="p-3 rounded-xl bg-slate-950 border border-slate-800">
+                <p className="text-slate-400">ML Engine</p>
+                <p className="text-indigo-400 font-semibold mt-0.5">{archHealth?.model ? "Scikit-Learn (Loaded)" : "Checking..."}</p>
+              </div>
+            </div>
           </div>
+        </div>
+      )}
+    </div>
           <div className="text-xs text-slate-400">
             Signed in as{" "}
             <span className="font-semibold text-indigo-400">{session.username}</span>{" "}
             <span className="uppercase text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-indigo-300 ml-1">
               {session.role}
             </span>
+            {archOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={() => setArchOpen(false)}
+        >
+          <div
+            className="w-full max-w-lg rounded-2xl bg-slate-900 border border-slate-700 p-6 shadow-2xl space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="text-base font-bold text-white">Live System Architecture</h3>
+              <button onClick={() => setArchOpen(false)} className="text-xs text-slate-400 hover:text-white cursor-pointer">Close</button>
+            </div>
+            <div className="grid grid-cols-2 gap-3 text-xs">
+              <div className="p-3 rounded-xl bg-slate-950 border border-slate-800">
+                <p className="text-slate-400">Frontend</p>
+                <p className="text-white font-semibold mt-0.5">Next.js 16 (Vercel)</p>
+              </div>
+              <div className="p-3 rounded-xl bg-slate-950 border border-slate-800">
+                <p className="text-slate-400">Backend API</p>
+                <p className="text-white font-semibold mt-0.5">FastAPI (Render) {archLatency !== null ? `· ${archLatency}ms` : ""}</p>
+              </div>
+              <div className="p-3 rounded-xl bg-slate-950 border border-slate-800">
+                <p className="text-slate-400">Database</p>
+                <p className="text-emerald-400 font-semibold mt-0.5">{archHealth?.database ? "Neon PostgreSQL (Connected)" : "Checking..."}</p>
+              </div>
+              <div className="p-3 rounded-xl bg-slate-950 border border-slate-800">
+                <p className="text-slate-400">ML Engine</p>
+                <p className="text-indigo-400 font-semibold mt-0.5">{archHealth?.model ? "Scikit-Learn (Loaded)" : "Checking..."}</p>
+              </div>
+            </div>
           </div>
+        </div>
+      )}
+    </div>
+          <button
+            onClick={openArchitecture}
+            className="w-full px-3 py-1.5 rounded-lg bg-indigo-600/20 hover:bg-indigo-600/30 border border-indigo-500/30 text-xs font-medium text-indigo-300 transition-colors cursor-pointer"
+          >
+            System Architecture
+          </button>
           <button
             onClick={handleLogout}
             className="w-full px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-200 transition-colors cursor-pointer"
           >
             Sign out
           </button>
+          {archOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={() => setArchOpen(false)}
+        >
+          <div
+            className="w-full max-w-lg rounded-2xl bg-slate-900 border border-slate-700 p-6 shadow-2xl space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="text-base font-bold text-white">Live System Architecture</h3>
+              <button onClick={() => setArchOpen(false)} className="text-xs text-slate-400 hover:text-white cursor-pointer">Close</button>
+            </div>
+            <div className="grid grid-cols-2 gap-3 text-xs">
+              <div className="p-3 rounded-xl bg-slate-950 border border-slate-800">
+                <p className="text-slate-400">Frontend</p>
+                <p className="text-white font-semibold mt-0.5">Next.js 16 (Vercel)</p>
+              </div>
+              <div className="p-3 rounded-xl bg-slate-950 border border-slate-800">
+                <p className="text-slate-400">Backend API</p>
+                <p className="text-white font-semibold mt-0.5">FastAPI (Render) {archLatency !== null ? `· ${archLatency}ms` : ""}</p>
+              </div>
+              <div className="p-3 rounded-xl bg-slate-950 border border-slate-800">
+                <p className="text-slate-400">Database</p>
+                <p className="text-emerald-400 font-semibold mt-0.5">{archHealth?.database ? "Neon PostgreSQL (Connected)" : "Checking..."}</p>
+              </div>
+              <div className="p-3 rounded-xl bg-slate-950 border border-slate-800">
+                <p className="text-slate-400">ML Engine</p>
+                <p className="text-indigo-400 font-semibold mt-0.5">{archHealth?.model ? "Scikit-Learn (Loaded)" : "Checking..."}</p>
+              </div>
+            </div>
+          </div>
         </div>
+      )}
+    </div>
       </aside>
 
       <main className="flex-1 p-4 md:p-8 overflow-y-auto">
@@ -212,7 +474,47 @@ export default function AppShell({
           <div>
             <h2 className="text-2xl font-bold">{title}</h2>
             {subtitle && <p className="text-sm text-slate-400 mt-1">{subtitle}</p>}
+            {archOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={() => setArchOpen(false)}
+        >
+          <div
+            className="w-full max-w-lg rounded-2xl bg-slate-900 border border-slate-700 p-6 shadow-2xl space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="text-base font-bold text-white">Live System Architecture</h3>
+              <button onClick={() => setArchOpen(false)} className="text-xs text-slate-400 hover:text-white cursor-pointer">Close</button>
+            </div>
+            <div className="grid grid-cols-2 gap-3 text-xs">
+              <div className="p-3 rounded-xl bg-slate-950 border border-slate-800">
+                <p className="text-slate-400">Frontend</p>
+                <p className="text-white font-semibold mt-0.5">Next.js 16 (Vercel)</p>
+              </div>
+              <div className="p-3 rounded-xl bg-slate-950 border border-slate-800">
+                <p className="text-slate-400">Backend API</p>
+                <p className="text-white font-semibold mt-0.5">FastAPI (Render) {archLatency !== null ? `· ${archLatency}ms` : ""}</p>
+              </div>
+              <div className="p-3 rounded-xl bg-slate-950 border border-slate-800">
+                <p className="text-slate-400">Database</p>
+                <p className="text-emerald-400 font-semibold mt-0.5">{archHealth?.database ? "Neon PostgreSQL (Connected)" : "Checking..."}</p>
+              </div>
+              <div className="p-3 rounded-xl bg-slate-950 border border-slate-800">
+                <p className="text-slate-400">ML Engine</p>
+                <p className="text-indigo-400 font-semibold mt-0.5">{archHealth?.model ? "Scikit-Learn (Loaded)" : "Checking..."}</p>
+              </div>
+            </div>
           </div>
+        </div>
+      )}
+    </div>
+          <button
+            onClick={openArchitecture}
+            className="w-full px-3 py-1.5 rounded-lg bg-indigo-600/20 hover:bg-indigo-600/30 border border-indigo-500/30 text-xs font-medium text-indigo-300 transition-colors cursor-pointer"
+          >
+            System Architecture
+          </button>
           <button
             onClick={handleLogout}
             className="md:hidden px-3 py-1.5 rounded-lg bg-slate-800 text-xs font-medium text-slate-200"
@@ -253,6 +555,142 @@ export default function AppShell({
                   <span className="text-xs text-slate-400">{item.href}</span>
                 </button>
               ))}
+              {archOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={() => setArchOpen(false)}
+        >
+          <div
+            className="w-full max-w-lg rounded-2xl bg-slate-900 border border-slate-700 p-6 shadow-2xl space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="text-base font-bold text-white">Live System Architecture</h3>
+              <button onClick={() => setArchOpen(false)} className="text-xs text-slate-400 hover:text-white cursor-pointer">Close</button>
+            </div>
+            <div className="grid grid-cols-2 gap-3 text-xs">
+              <div className="p-3 rounded-xl bg-slate-950 border border-slate-800">
+                <p className="text-slate-400">Frontend</p>
+                <p className="text-white font-semibold mt-0.5">Next.js 16 (Vercel)</p>
+              </div>
+              <div className="p-3 rounded-xl bg-slate-950 border border-slate-800">
+                <p className="text-slate-400">Backend API</p>
+                <p className="text-white font-semibold mt-0.5">FastAPI (Render) {archLatency !== null ? `· ${archLatency}ms` : ""}</p>
+              </div>
+              <div className="p-3 rounded-xl bg-slate-950 border border-slate-800">
+                <p className="text-slate-400">Database</p>
+                <p className="text-emerald-400 font-semibold mt-0.5">{archHealth?.database ? "Neon PostgreSQL (Connected)" : "Checking..."}</p>
+              </div>
+              <div className="p-3 rounded-xl bg-slate-950 border border-slate-800">
+                <p className="text-slate-400">ML Engine</p>
+                <p className="text-indigo-400 font-semibold mt-0.5">{archHealth?.model ? "Scikit-Learn (Loaded)" : "Checking..."}</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+            {archOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={() => setArchOpen(false)}
+        >
+          <div
+            className="w-full max-w-lg rounded-2xl bg-slate-900 border border-slate-700 p-6 shadow-2xl space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="text-base font-bold text-white">Live System Architecture</h3>
+              <button onClick={() => setArchOpen(false)} className="text-xs text-slate-400 hover:text-white cursor-pointer">Close</button>
+            </div>
+            <div className="grid grid-cols-2 gap-3 text-xs">
+              <div className="p-3 rounded-xl bg-slate-950 border border-slate-800">
+                <p className="text-slate-400">Frontend</p>
+                <p className="text-white font-semibold mt-0.5">Next.js 16 (Vercel)</p>
+              </div>
+              <div className="p-3 rounded-xl bg-slate-950 border border-slate-800">
+                <p className="text-slate-400">Backend API</p>
+                <p className="text-white font-semibold mt-0.5">FastAPI (Render) {archLatency !== null ? `· ${archLatency}ms` : ""}</p>
+              </div>
+              <div className="p-3 rounded-xl bg-slate-950 border border-slate-800">
+                <p className="text-slate-400">Database</p>
+                <p className="text-emerald-400 font-semibold mt-0.5">{archHealth?.database ? "Neon PostgreSQL (Connected)" : "Checking..."}</p>
+              </div>
+              <div className="p-3 rounded-xl bg-slate-950 border border-slate-800">
+                <p className="text-slate-400">ML Engine</p>
+                <p className="text-indigo-400 font-semibold mt-0.5">{archHealth?.model ? "Scikit-Learn (Loaded)" : "Checking..."}</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+          {archOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={() => setArchOpen(false)}
+        >
+          <div
+            className="w-full max-w-lg rounded-2xl bg-slate-900 border border-slate-700 p-6 shadow-2xl space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="text-base font-bold text-white">Live System Architecture</h3>
+              <button onClick={() => setArchOpen(false)} className="text-xs text-slate-400 hover:text-white cursor-pointer">Close</button>
+            </div>
+            <div className="grid grid-cols-2 gap-3 text-xs">
+              <div className="p-3 rounded-xl bg-slate-950 border border-slate-800">
+                <p className="text-slate-400">Frontend</p>
+                <p className="text-white font-semibold mt-0.5">Next.js 16 (Vercel)</p>
+              </div>
+              <div className="p-3 rounded-xl bg-slate-950 border border-slate-800">
+                <p className="text-slate-400">Backend API</p>
+                <p className="text-white font-semibold mt-0.5">FastAPI (Render) {archLatency !== null ? `· ${archLatency}ms` : ""}</p>
+              </div>
+              <div className="p-3 rounded-xl bg-slate-950 border border-slate-800">
+                <p className="text-slate-400">Database</p>
+                <p className="text-emerald-400 font-semibold mt-0.5">{archHealth?.database ? "Neon PostgreSQL (Connected)" : "Checking..."}</p>
+              </div>
+              <div className="p-3 rounded-xl bg-slate-950 border border-slate-800">
+                <p className="text-slate-400">ML Engine</p>
+                <p className="text-indigo-400 font-semibold mt-0.5">{archHealth?.model ? "Scikit-Learn (Loaded)" : "Checking..."}</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+      )}
+      {archOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={() => setArchOpen(false)}
+        >
+          <div
+            className="w-full max-w-lg rounded-2xl bg-slate-900 border border-slate-700 p-6 shadow-2xl space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="text-base font-bold text-white">Live System Architecture</h3>
+              <button onClick={() => setArchOpen(false)} className="text-xs text-slate-400 hover:text-white cursor-pointer">Close</button>
+            </div>
+            <div className="grid grid-cols-2 gap-3 text-xs">
+              <div className="p-3 rounded-xl bg-slate-950 border border-slate-800">
+                <p className="text-slate-400">Frontend</p>
+                <p className="text-white font-semibold mt-0.5">Next.js 16 (Vercel)</p>
+              </div>
+              <div className="p-3 rounded-xl bg-slate-950 border border-slate-800">
+                <p className="text-slate-400">Backend API</p>
+                <p className="text-white font-semibold mt-0.5">FastAPI (Render) {archLatency !== null ? `· ${archLatency}ms` : ""}</p>
+              </div>
+              <div className="p-3 rounded-xl bg-slate-950 border border-slate-800">
+                <p className="text-slate-400">Database</p>
+                <p className="text-emerald-400 font-semibold mt-0.5">{archHealth?.database ? "Neon PostgreSQL (Connected)" : "Checking..."}</p>
+              </div>
+              <div className="p-3 rounded-xl bg-slate-950 border border-slate-800">
+                <p className="text-slate-400">ML Engine</p>
+                <p className="text-indigo-400 font-semibold mt-0.5">{archHealth?.model ? "Scikit-Learn (Loaded)" : "Checking..."}</p>
+              </div>
             </div>
           </div>
         </div>
