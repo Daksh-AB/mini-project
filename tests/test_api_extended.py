@@ -1,6 +1,6 @@
 import unittest
 
-from fastapi import HTTPException
+from fastapi import BackgroundTasks, HTTPException
 
 from api.routers.operations import (
     create_disturbance,
@@ -29,6 +29,7 @@ class ExtendedApiTests(unittest.TestCase):
         with self.assertRaises(HTTPException) as err:
             create_disturbance(
                 DisturbanceCreate(disturbance_type="task_delay", description="Missing task_id"),
+                background_tasks=BackgroundTasks(),
                 current_user=self.manager,
             )
         self.assertEqual(err.exception.status_code, 422)
