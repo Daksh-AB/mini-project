@@ -94,13 +94,6 @@ export default function LoginPage() {
       >
         {/* Left: four expressive, gooey blobs */}
         <div className="blob-panel" aria-hidden="true">
-          <div className="cinema-copy">
-            <p className="cinema-kicker"><span /> FIELD NOTE / 001</p>
-            <h2>Make work<br /><em>move.</em></h2>
-            <p className="cinema-caption">A living system for the people behind the work.</p>
-          </div>
-          <div className="cinema-timecode">00:04:17:23</div>
-          <div className="cinema-crosshair" />
           <div className={`blob-stage ${loginSuccess ? "blob-stage--leaving" : ""}`}>
             {["purple", "coral", "yellow", "blue"].map((color, index) => (
               <div key={color} className={`blob blob--${color} blob--${index + 1}`}>
