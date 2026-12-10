@@ -15,6 +15,7 @@ export default function LoginPage() {
   const [passwordFocused, setPasswordFocused] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [loginSuccess, setLoginSuccess] = useState(false);
   const [apiReady, setApiReady] = useState<boolean | null>(null);
   const [eyeOffset, setEyeOffset] = useState({ x: 0, y: 0 });
 
@@ -55,7 +56,10 @@ export default function LoginPage() {
       }
       const data = (await response.json()) as Identity;
       saveSession(data);
-      router.replace("/dashboard");
+      setLoginSuccess(true);
+      setTimeout(() => {
+        router.replace("/dashboard");
+      }, 650);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to sign in");
     } finally {
@@ -66,19 +70,31 @@ export default function LoginPage() {
   const lookingAway = passwordFocused && !showPassword;
   const pupilX = lookingAway ? -7 : eyeOffset.x;
   const pupilY = lookingAway ? -4 : eyeOffset.y;
+  const tiltDeg = lookingAway ? -6 : eyeOffset.x * 0.9;
 
   return (
     <div
       ref={containerRef}
       onMouseMove={handleMouseMove}
-      className="min-h-screen bg-slate-950 text-slate-100 flex items-center justify-center p-4"
+      className="min-h-screen bg-slate-950 text-slate-100 flex items-center justify-center p-4 overflow-hidden"
     >
-      <div className="w-full max-w-4xl rounded-3xl bg-slate-900 border border-slate-800 shadow-2xl overflow-hidden grid grid-cols-1 md:grid-cols-2">
+      <div
+        className={`relative w-full max-w-4xl rounded-3xl bg-slate-900 border border-slate-800 shadow-2xl overflow-hidden grid grid-cols-1 md:grid-cols-2 transition-all duration-500 ${
+          loginSuccess ? "scale-105 opacity-0 blur-xs" : "scale-100 opacity-100"
+        }`}
+      >
         {/* Left: Cute Interactive Characters */}
         <div className="relative bg-slate-800/50 p-8 flex items-end justify-center min-h-[280px] md:min-h-[460px] overflow-hidden">
-          <div className="relative flex items-end justify-center gap-1 select-none">
+          <div
+            className={`relative flex items-end justify-center gap-1 select-none transition-transform duration-300 ${
+              loginSuccess ? "-translate-y-8 scale-110" : ""
+            }`}
+          >
             {/* Purple tall character */}
-            <div className="w-24 h-56 rounded-t-2xl bg-indigo-500 flex flex-col items-center pt-8 shadow-lg transition-transform duration-300 hover:-translate-y-1">
+            <div
+              className="w-24 h-56 rounded-t-2xl bg-indigo-500 flex flex-col items-center pt-8 shadow-lg transition-transform duration-200 origin-bottom"
+              style={{ transform: `rotate(${tiltDeg * 0.5}deg)` }}
+            >
               <div className="flex gap-3">
                 {[0, 1].map((i) => (
                   <div key={i} className="w-4 h-4 rounded-full bg-white flex items-center justify-center overflow-hidden">
@@ -211,14 +227,25 @@ export default function LoginPage() {
 
             <button
               type="submit"
-              disabled={loading}
+              disabled={loading || loginSuccess}
               className="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-sm font-semibold text-white shadow-lg transition-all duration-200 hover:-translate-y-0.5 cursor-pointer"
             >
-              {loading ? "Signing in..." : "Log in"}
+              {loginSuccess ? "Launching Dashboard..." : loading ? "Signing in..." : "Log in"}
             </button>
           </form>
         </div>
       </div>
+
+      {loginSuccess && (
+        <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-slate-950/90 backdrop-blur-md animate-pulse">
+          <p className="text-lg font-bold bg-gradient-to-r from-indigo-400 to-emerald-400 bg-clip-text text-transparent">
+            Launching Command Center...
+          </p>
+          <div className="w-48 h-1.5 rounded-full bg-slate-800 mt-3 overflow-hidden">
+            <div className="h-full bg-gradient-to-r from-indigo-500 to-emerald-500 w-full animate-pulse" />
+          </div>
+        </div>
+      )}
     </div>
   );
 }
