@@ -11,6 +11,7 @@ export default function LoginPage() {
   const containerRef = useRef<HTMLDivElement>(null);
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const [isSignup, setIsSignup] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [passwordFocused, setPasswordFocused] = useState(false);
   const [error, setError] = useState("");
@@ -45,7 +46,8 @@ export default function LoginPage() {
     setError("");
     setLoading(true);
     try {
-      const response = await fetch(`${API_BASE}/api/v1/auth/login`, {
+      const endpoint = isSignup ? "/api/v1/auth/signup" : "/api/v1/auth/login";
+      const response = await fetch(`${API_BASE}${endpoint}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ username, password }),
@@ -192,8 +194,12 @@ export default function LoginPage() {
             </span>
           </div>
 
-          <h1 className="text-2xl font-bold text-white">Welcome back!</h1>
-          <p className="text-xs text-slate-400 mt-1">Please enter your details</p>
+          <h1 className="text-2xl font-bold text-white">
+            {isSignup ? "Create viewer account" : "Welcome back!"}
+          </h1>
+          <p className="text-xs text-slate-400 mt-1">
+            {isSignup ? "Sign up with read-only viewer access" : "Please enter your details"}
+          </p>
 
           <form onSubmit={handleLogin} className="mt-6 space-y-4">
             <div>
@@ -242,9 +248,23 @@ export default function LoginPage() {
               disabled={loading || loginSuccess}
               className="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-sm font-semibold text-white shadow-lg transition-all duration-200 hover:-translate-y-0.5 cursor-pointer mt-2"
             >
-              {loginSuccess ? "Launching..." : loading ? "Signing in..." : "Log in"}
+              {loginSuccess ? "Launching..." : loading ? "Please wait..." : isSignup ? "Sign up (Viewer)" : "Log in"}
             </button>
           </form>
+
+          <p className="text-xs text-slate-400 text-center mt-5">
+            {isSignup ? "Already have an account?" : "New here?"}{" "}
+            <button
+              type="button"
+              onClick={() => {
+                setIsSignup((prev) => !prev);
+                setError("");
+              }}
+              className="text-indigo-400 hover:underline font-medium cursor-pointer"
+            >
+              {isSignup ? "Log in" : "Sign up as Viewer"}
+            </button>
+          </p>
         </div>
       </div>
 
