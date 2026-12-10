@@ -1,8 +1,23 @@
 """Typed API request and response schemas."""
 
+import re
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
+
+
+def _validate_strong_password(value: str) -> str:
+    if len(value) < 8:
+        raise ValueError("Password must be at least 8 characters long.")
+    if not re.search(r"[A-Z]", value):
+        raise ValueError("Password must include at least one uppercase letter.")
+    if not re.search(r"[a-z]", value):
+        raise ValueError("Password must include at least one lowercase letter.")
+    if not re.search(r"\d", value):
+        raise ValueError("Password must include at least one number.")
+    if not re.search(r"[^A-Za-z0-9]", value):
+        raise ValueError("Password must include at least one special character.")
+    return value
 
 
 class LoginRequest(BaseModel):
@@ -12,7 +27,12 @@ class LoginRequest(BaseModel):
 
 class SignupRequest(BaseModel):
     username: str = Field(min_length=1, max_length=32)
-    password: str = Field(min_length=6, max_length=256)
+    password: str = Field(min_length=8, max_length=256)
+
+    @field_validator("password")
+    @classmethod
+    def check_password_strength(cls, v: str) -> str:
+        return _validate_strong_password(v)
 
 
 class LoginResponse(BaseModel):
@@ -80,5 +100,10 @@ class PredictionCreate(BaseModel):
 
 class UserCreate(BaseModel):
     username: str = Field(min_length=1, max_length=32)
-    password: str = Field(min_length=6, max_length=256)
+    password: str = Field(min_length=8, max_length=256)
     role: Literal["manager", "viewer"] = "viewer"
+
+    @field_validator("password")
+    @classmethod
+    def check_password_strength(cls, v: str) -> str:
+        return _validate_strong_password(v)

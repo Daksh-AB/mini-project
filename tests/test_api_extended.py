@@ -52,7 +52,7 @@ class ExtendedApiTests(unittest.TestCase):
             conn.close()
 
         created = create_user(
-            UserCreate(username=username, password="secret123", role="viewer"),
+            UserCreate(username=username, password="Secret123!", role="viewer"),
             current_user=self.manager,
         )
         self.assertTrue(created["success"])

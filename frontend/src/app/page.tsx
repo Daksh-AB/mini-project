@@ -75,6 +75,15 @@ export default function LoginPage() {
   const skew = lookingAway ? -8 : cursor.x * 6;
   const lean = lookingAway ? -5 : cursor.x * 4;
 
+  const pwChecks = [
+    { label: "8+ characters", ok: password.length >= 8 },
+    { label: "Uppercase (A-Z)", ok: /[A-Z]/.test(password) },
+    { label: "Lowercase (a-z)", ok: /[a-z]/.test(password) },
+    { label: "Number (0-9)", ok: /\d/.test(password) },
+    { label: "Special (!@#$...)", ok: /[^A-Za-z0-9]/.test(password) },
+  ];
+  const pwValid = pwChecks.every((c) => c.ok);
+
   return (
     <div
       ref={containerRef}
@@ -237,6 +246,16 @@ export default function LoginPage() {
               </div>
             </div>
 
+            {isSignup && (
+              <div className="grid grid-cols-2 gap-1.5 text-[11px] pt-1">
+                {pwChecks.map((c) => (
+                  <span key={c.label} className={c.ok ? "text-emerald-400" : "text-slate-500"}>
+                    {c.ok ? "✓" : "○"} {c.label}
+                  </span>
+                ))}
+              </div>
+            )}
+
             {error && (
               <div className="p-2.5 rounded-xl bg-red-950/60 border border-red-800 text-xs text-red-200">
                 {error}
@@ -245,7 +264,7 @@ export default function LoginPage() {
 
             <button
               type="submit"
-              disabled={loading || loginSuccess}
+              disabled={loading || loginSuccess || (isSignup && !pwValid)}
               className="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-sm font-semibold text-white shadow-lg transition-all duration-200 hover:-translate-y-0.5 cursor-pointer mt-2"
             >
               {loginSuccess ? "Launching..." : loading ? "Please wait..." : isSignup ? "Sign up (Viewer)" : "Log in"}
