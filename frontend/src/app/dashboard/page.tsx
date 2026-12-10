@@ -166,6 +166,50 @@ function DashboardContent({ session }: { session: Identity }) {
         </div>
       )}
 
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="p-5 rounded-xl bg-slate-900 border border-slate-800 shadow-lg shadow-slate-950/60 space-y-3">
+          <div className="flex items-center justify-between">
+            <h3 className="text-sm font-semibold text-white">Team Utilization Snapshot</h3>
+            <Link href="/analytics" className="text-xs text-indigo-400 hover:underline">Full Analytics &rarr;</Link>
+          </div>
+          <div className="space-y-2.5 max-h-56 overflow-y-auto pr-1">
+            {employees.slice(0, 6).map((emp) => {
+              const cur = Number(emp.current_workload ?? 0);
+              const max = Number(emp.max_capacity ?? 40) || 40;
+              const pct = Math.min(100, Math.round((cur / max) * 100));
+              const barColor = pct > 90 ? "bg-red-500" : pct > 70 ? "bg-amber-500" : "bg-emerald-500";
+              return (
+                <div key={String(emp.employee_id ?? emp.id)} className="space-y-1">
+                  <div className="flex justify-between text-xs">
+                    <span className="text-slate-300">{String(emp.name ?? emp.employee_id)}</span>
+                    <span className="text-slate-400">{cur}/{max}h ({pct}%)</span>
+                  </div>
+                  <div className="h-2 rounded-full bg-slate-800 overflow-hidden">
+                    <div className={`h-full ${barColor} rounded-full`} style={{ width: `${pct}%` }} />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="p-5 rounded-xl bg-slate-900 border border-slate-800 shadow-lg shadow-slate-950/60 space-y-3">
+          <div className="flex items-center justify-between">
+            <h3 className="text-sm font-semibold text-white">Pending Tasks Queue</h3>
+            <Link href="/tasks" className="text-xs text-indigo-400 hover:underline">All Tasks &rarr;</Link>
+          </div>
+          <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
+            {tasks.filter((t) => t.status === "Pending").slice(0, 6).map((t) => (
+              <div key={String(t.task_id ?? t.id)} className="p-2.5 rounded-lg bg-slate-950 border border-slate-800 flex items-center justify-between text-xs">
+                <span className="font-medium text-white truncate pr-2">#{String(t.task_id ?? t.id)} {String(t.title ?? "")}</span>
+                <span className="px-2 py-0.5 rounded-full bg-slate-800 text-indigo-300 shrink-0">{String(t.priority ?? "Medium")}</span>
+              </div>
+            ))}
+            {pendingTasks === 0 && <p className="text-xs text-slate-500 py-4 text-center">No pending tasks in queue.</p>}
+          </div>
+        </div>
+      </div>
+
       {atRiskTasks.length > 0 && (
         <div className="p-5 rounded-xl bg-slate-900 border border-red-500/40 shadow-lg shadow-slate-950/60">
           <div className="flex items-center justify-between mb-3"><h3 className="text-sm font-semibold text-red-400">Tasks needing attention ({atRiskTasks.length})</h3><Link href="/tasks" className="text-xs text-indigo-400 hover:underline">Review tasks →</Link></div>

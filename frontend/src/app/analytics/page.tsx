@@ -171,7 +171,7 @@ function AnalyticsContent({ session }: { session: Identity }) {
                     <Cell key={idx} fill={STATUS_COLORS[idx % STATUS_COLORS.length]} />
                   ))}
                 </Pie>
-                <Tooltip contentStyle={tooltipStyle} />
+                <Tooltip cursor={{ fill: "rgba(99, 102, 241, 0.12)" }} contentStyle={tooltipStyle} />
                 <Legend />
               </PieChart>
             </ResponsiveContainer>
@@ -186,7 +186,7 @@ function AnalyticsContent({ session }: { session: Identity }) {
                 <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
                 <XAxis dataKey="name" stroke="#94a3b8" fontSize={12} />
                 <YAxis stroke="#94a3b8" fontSize={12} />
-                <Tooltip contentStyle={tooltipStyle} />
+                <Tooltip cursor={{ fill: "rgba(99, 102, 241, 0.12)" }} contentStyle={tooltipStyle} />
                 <Legend />
                 <Bar dataKey="current" name="Current Workload" fill="#6366f1" radius={[4, 4, 0, 0]} />
                 <Bar dataKey="capacity" name="Max Capacity" fill="#334155" radius={[4, 4, 0, 0]} />
@@ -203,7 +203,7 @@ function AnalyticsContent({ session }: { session: Identity }) {
                 <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
                 <XAxis dataKey="name" stroke="#94a3b8" fontSize={12} />
                 <YAxis stroke="#94a3b8" fontSize={12} allowDecimals={false} />
-                <Tooltip contentStyle={tooltipStyle} />
+                <Tooltip cursor={{ fill: "rgba(99, 102, 241, 0.12)" }} contentStyle={tooltipStyle} />
                 <Bar dataKey="count" name="Tasks" fill="#10b981" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
@@ -218,7 +218,7 @@ function AnalyticsContent({ session }: { session: Identity }) {
                 <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
                 <XAxis dataKey="name" stroke="#94a3b8" fontSize={12} />
                 <YAxis stroke="#94a3b8" fontSize={12} domain={[0, 100]} />
-                <Tooltip contentStyle={tooltipStyle} />
+                <Tooltip cursor={{ fill: "rgba(99, 102, 241, 0.12)" }} contentStyle={tooltipStyle} />
                 <Bar dataKey="utilization" name="Utilization %" fill="#f59e0b" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
@@ -235,7 +235,7 @@ function AnalyticsContent({ session }: { session: Identity }) {
                     <Cell key={idx} fill={DISTURBANCE_COLORS[idx % DISTURBANCE_COLORS.length]} />
                   ))}
                 </Pie>
-                <Tooltip contentStyle={tooltipStyle} />
+                <Tooltip cursor={{ fill: "rgba(99, 102, 241, 0.12)" }} contentStyle={tooltipStyle} />
                 <Legend />
               </PieChart>
             </ResponsiveContainer>
@@ -251,7 +251,7 @@ function AnalyticsContent({ session }: { session: Identity }) {
                   <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
                   <XAxis dataKey="name" stroke="#94a3b8" fontSize={11} />
                   <YAxis stroke="#94a3b8" fontSize={12} />
-                  <Tooltip contentStyle={tooltipStyle} />
+                  <Tooltip cursor={{ fill: "rgba(99, 102, 241, 0.12)" }} contentStyle={tooltipStyle} />
                   <Legend />
                   <Bar dataKey="estimated" name="Estimated" fill="#6366f1" radius={[4, 4, 0, 0]} />
                   <Bar dataKey="actual" name="Actual" fill="#10b981" radius={[4, 4, 0, 0]} />
@@ -307,7 +307,7 @@ function AnalyticsContent({ session }: { session: Identity }) {
                 <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
                 <XAxis dataKey="skill" stroke="#94a3b8" fontSize={12} />
                 <YAxis stroke="#94a3b8" fontSize={12} allowDecimals={false} />
-                <Tooltip contentStyle={tooltipStyle} />
+                <Tooltip cursor={{ fill: "rgba(99, 102, 241, 0.12)" }} contentStyle={tooltipStyle} />
                 <Legend />
                 <Bar dataKey="required" name="Required by Tasks" fill="#f43f5e" radius={[4, 4, 0, 0]} />
                 <Bar dataKey="available" name="Available in Team" fill="#10b981" radius={[4, 4, 0, 0]} />
