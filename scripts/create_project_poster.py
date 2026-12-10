@@ -100,28 +100,41 @@ def make_poster():
     c.setFillColor(colors.white)
     c.rect(0, 0, W, H, stroke=0, fill=1)
 
-    # Header
+    # Header mirrors the supplied institute poster hierarchy.
     c.setFillColor(INK)
     c.setFont("Helvetica-Bold", 16)
-    c.drawCentredString(W / 2, H - 42, "SOFTWARE ENGINEERING PROJECT / HUMAN-CENTERED OPERATIONS")
+    c.drawCentredString(W / 2, H - 34, "SRI KRISHNADEVARAYA EDUCATIONAL TRUST")
     c.setFillColor(MAROON)
-    c.setFont("Times-Bold", 33)
-    c.drawCentredString(W / 2, H - 82, "HUMAN-AWARE TASK ALLOCATION")
+    c.setFont("Times-Bold", 29)
+    c.drawCentredString(W / 2, H - 68, "SIR M. VISVESVARAYA INSTITUTE OF TECHNOLOGY")
     c.setFillColor(INK)
-    c.setFont("Helvetica-Bold", 16)
-    c.drawCentredString(W / 2, H - 108, "An adaptive workspace for planning, allocating and rebalancing work")
+    c.setFont("Helvetica-Bold", 13)
+    c.drawCentredString(W / 2, H - 91, "(Affiliated to VTU-Belagavi, Recognized by AICTE and Accredited by NAAC)")
     c.setFillColor(MAROON)
-    c.roundRect(230, H - 165, W - 460, 38, 5, stroke=0, fill=1)
+    c.rect(230, H - 132, W - 460, 29, stroke=0, fill=1)
     c.setFillColor(colors.white)
-    c.setFont("Times-Bold", 20)
-    c.drawCentredString(W / 2, H - 153, "Human-Aware Workforce Operations")
+    c.setFont("Times-Bold", 17)
+    c.drawCentredString(W / 2, H - 123, "Department of Information Science and Engineering")
+    c.setFillColor(MAROON)
+    c.setFont("Times-Bold", 28)
+    c.drawCentredString(W / 2, H - 166, "INNOVISTA 3.0 - 2026")
     c.setFillColor(INK)
     c.setFont("Helvetica-Bold", 15)
-    c.drawString(margin, H - 200, "PROJECT EXHIBITION POSTER")
-    c.drawRightString(W - margin, H - 200, "Python + FastAPI + Next.js + PostgreSQL-ready")
+    c.drawCentredString(W / 2, H - 190, "7th Semester Engineering Project Exhibition")
+    c.setFillColor(MAROON)
+    c.roundRect(30, H - 245, W - 60, 42, 7, stroke=0, fill=1)
+    c.setFillColor(colors.white)
+    c.setFont("Times-Bold", 22)
+    c.drawCentredString(W / 2, H - 220, "Human-Aware Task Allocation System")
+    c.setFont("Helvetica-Bold", 13)
+    c.drawCentredString(W / 2, H - 238, "for Human-Centered Workforce Operations")
+    c.setFillColor(INK)
+    c.setFont("Helvetica-Bold", 13)
+    c.drawString(margin, H - 273, "PROJECT EXHIBITION POSTER")
+    c.drawRightString(W - margin, H - 273, "Python + FastAPI + Next.js + PostgreSQL-ready")
 
     # Two-column problem/objectives
-    top = H - 225
+    top = H - 295
     col_gap = 24
     col_w = (content_w - col_gap) / 2
     box_h = 162
@@ -215,12 +228,32 @@ def make_poster():
     section(c, margin + left_w + mid_w + 2 * col_gap, top - bottom_h, right_w, bottom_h, "Conclusion and Future Scope")
     wrapped(c, "Human-Aware Task Allocation turns a static task list into an adaptive operating system for teams. The current product connects allocation, prediction, disturbance response, reporting and auditability in one workflow.\n\nFuture work: migrate the deployed source of truth to PostgreSQL, collect real completed-task history, benchmark fairness and completion quality, add stronger identity management, and introduce real-time updates only where they improve decisions.", margin + left_w + mid_w + 2 * col_gap + 16, top - 68, right_w - 32, 12, 17, max_lines=19)
 
+    # Team and guide blocks match the reference poster footer.
+    footer_y = 42
+    footer_h = 94
+    team_w = content_w * .49
+    guide_x = margin + team_w + col_gap
+    guide_w = content_w - team_w - col_gap
+    section(c, margin, footer_y, team_w, footer_h, "Team Members")
+    c.setFillColor(INK)
+    c.setFont("Helvetica", 12)
+    members = [
+        ("1. Adarsh K G", "1MV24IS007"),
+        ("2. AKSHAY S BHAT", "1MV24IS011"),
+        ("3. CHANDAN M", "1MV24IS033"),
+        ("4. DAKSH A B", "1MV24IS038"),
+    ]
+    for i, (name, usn) in enumerate(members):
+        yy = footer_y + footer_h - 45 - i * 15
+        c.drawString(margin + 18, yy, name)
+        c.drawString(margin + team_w - 105, yy, usn)
+    section(c, guide_x, footer_y, guide_w, footer_h, "Project Guide")
     c.setFillColor(MAROON)
     c.setFont("Times-Bold", 18)
-    c.drawString(margin, 28, "Project team: Daksh-AB  |  Human-Aware Task Allocation")
-    c.setFillColor(MUTED)
-    c.setFont("Helvetica", 12)
-    c.drawRightString(W - margin, 30, "Demo poster - synthetic data - no performance claim")
+    c.drawCentredString(guide_x + guide_w / 2, footer_y + 38, "Mr. Muthuramalingam B")
+    c.setFillColor(colors.black)
+    c.setFont("Helvetica-Bold", 13)
+    c.drawCentredString(guide_x + guide_w / 2, footer_y + 18, "Assistant Professor, Dept. of ISE")
     c.save()
 
 
