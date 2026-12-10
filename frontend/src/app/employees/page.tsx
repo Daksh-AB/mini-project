@@ -10,6 +10,7 @@ function EmployeesContent({ session }: { session: Identity }) {
   const [employees, setEmployees] = useState<RecordItem[]>([]);
   const [name, setName] = useState("");
   const [skills, setSkills] = useState("");
+  const [email, setEmail] = useState("");
   const [maxCapacity, setMaxCapacity] = useState("40");
   const [editingId, setEditingId] = useState<number | null>(null);
   const [editName, setEditName] = useState("");
@@ -41,11 +42,13 @@ function EmployeesContent({ session }: { session: Identity }) {
         body: JSON.stringify({
           name,
           skills,
+          email,
           max_capacity: Number(maxCapacity) || 40,
         }),
       });
       setName("");
       setSkills("");
+      setEmail("");
       setNotice("Employee added.");
       await loadEmployees();
     } catch (err) {
@@ -96,10 +99,14 @@ function EmployeesContent({ session }: { session: Identity }) {
       {error && <div className="p-3 rounded-lg bg-red-950/60 border border-red-800 text-xs text-red-200">{error}</div>}
 
       {isManager && (
-        <form onSubmit={handleAdd} className="p-5 rounded-xl bg-slate-900 border border-slate-800 grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
+        <form onSubmit={handleAdd} className="p-5 rounded-xl bg-slate-900 border border-slate-800 grid grid-cols-1 md:grid-cols-5 gap-3 items-end">
           <div>
             <label className="block text-xs text-slate-400 mb-1">Name</label>
             <input value={name} onChange={(e) => setName(e.target.value)} required className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-sm text-white" />
+          </div>
+          <div>
+            <label className="block text-xs text-slate-400 mb-1">Email</label>
+            <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@company.com" className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-sm text-white" />
           </div>
           <div>
             <label className="block text-xs text-slate-400 mb-1">Skills (comma-separated)</label>
@@ -122,6 +129,7 @@ function EmployeesContent({ session }: { session: Identity }) {
             <tr>
               <th className="p-3">ID</th>
               <th className="p-3">Name</th>
+              <th className="p-3">Email</th>
               <th className="p-3">Skills</th>
               <th className="p-3">Availability</th>
               <th className="p-3">Workload</th>
@@ -142,6 +150,7 @@ function EmployeesContent({ session }: { session: Identity }) {
                       String(emp.name ?? "")
                     )}
                   </td>
+                  <td className="p-3 text-slate-400 text-xs">{String(emp.email ?? "-")}</td>
                   <td className="p-3 text-slate-300">
                     {isEditing ? (
                       <input value={editSkills} onChange={(e) => setEditSkills(e.target.value)} className="px-2 py-1 rounded bg-slate-950 border border-slate-700 text-sm text-white" />

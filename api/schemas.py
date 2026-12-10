@@ -26,6 +26,7 @@ class EmployeeCreate(BaseModel):
     current_workload: float = Field(default=0, ge=0)
     experience_years: float = Field(default=0, ge=0)
     historical_performance: float = Field(default=1, ge=0)
+    email: str = Field(default="", max_length=200)
 
 
 class TaskCreate(BaseModel):

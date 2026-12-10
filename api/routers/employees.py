@@ -16,16 +16,32 @@ def list_employees(current_user: dict = Depends(require_user)) -> list[dict]:
     return records(get_all_employees())
 
 
+def _ensure_email_column(connection) -> None:
+    try:
+        connection.execute("ALTER TABLE employees ADD COLUMN email TEXT DEFAULT ''")
+        connection.commit()
+    except Exception:
+        pass
+
+
 @router.post("", status_code=status.HTTP_201_CREATED)
 def create_employee(payload: EmployeeCreate, current_user: dict = Depends(require_manager)) -> dict:
     del current_user
+    data = payload.model_dump()
+    email = data.pop("email", "")
     try:
-        add_employee(**payload.model_dump())
+        add_employee(**data)
     except ValueError as error:
         raise HTTPException(status_code=422, detail=str(error)) from error
     connection = get_connection()
     try:
+        _ensure_email_column(connection)
         employee = connection.execute("SELECT * FROM employees ORDER BY employee_id DESC LIMIT 1").fetchone()
+        if email and employee:
+            emp_id = employee[0]
+            connection.execute("UPDATE employees SET email = ? WHERE employee_id = ?", (email, emp_id))
+            connection.commit()
+            employee = connection.execute("SELECT * FROM employees WHERE employee_id = ?", (emp_id,)).fetchone()
         return records([employee])[0]
     finally:
         connection.close()
@@ -42,14 +58,19 @@ def remove_employee(employee_id: int, current_user: dict = Depends(require_manag
 @router.put("/{employee_id}/details")
 def edit_employee(employee_id: int, payload: EmployeeCreate, current_user: dict = Depends(require_manager)) -> dict:
     del current_user
+    data = payload.model_dump()
+    email = data.pop("email", "")
     try:
-        updated = update_employee(employee_id, **payload.model_dump())
+        updated = update_employee(employee_id, **data)
     except ValueError as error:
         raise HTTPException(status_code=422, detail=str(error)) from error
     if not updated:
         raise HTTPException(status_code=404, detail="Employee not found.")
     connection = get_connection()
     try:
+        _ensure_email_column(connection)
+        connection.execute("UPDATE employees SET email = ? WHERE employee_id = ?", (email, employee_id))
+        connection.commit()
         employee = connection.execute("SELECT * FROM employees WHERE employee_id = ?", (employee_id,)).fetchone()
         return records([employee])[0]
     finally:
