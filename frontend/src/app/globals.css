@@ -9,6 +9,23 @@
       radial-gradient(at 0% 0%, rgba(99, 102, 241, 0.14) 0px, transparent 50%),
       radial-gradient(at 100% 0%, rgba(16, 185, 129, 0.08) 0px, transparent 50%);
     background-attachment: fixed;
+    background-color: #09090b;
+    position: relative;
+    isolation: isolate;
+  }
+
+  body::before {
+    content: "";
+    position: fixed;
+    inset: -20%;
+    z-index: -1;
+    pointer-events: none;
+    background:
+      radial-gradient(circle at 12% 18%, rgba(244, 63, 94, .1), transparent 24%),
+      radial-gradient(circle at 82% 12%, rgba(168, 85, 247, .1), transparent 26%),
+      radial-gradient(circle at 72% 82%, rgba(14, 165, 233, .08), transparent 28%);
+    filter: blur(28px);
+    animation: ambient-drift 18s ease-in-out infinite alternate;
   }
 
   ::selection {
@@ -87,6 +104,40 @@
   html.light .shadow-slate-950\/60 {
     --tw-shadow-color: rgba(15, 23, 42, 0.08) !important;
   }
+}
+
+@keyframes ambient-drift {
+  from { transform: translate3d(-2%, -1%, 0) scale(1); }
+  to { transform: translate3d(2%, 2%, 0) scale(1.08); }
+}
+
+/* Give the existing workspace cards a portfolio-like glass finish without changing their behavior. */
+.bg-slate-900.border-slate-800 {
+  background: linear-gradient(145deg, rgba(24, 24, 27, .9), rgba(15, 23, 42, .74)) !important;
+  border-color: rgba(148, 163, 184, .16) !important;
+  box-shadow: 0 18px 50px rgba(2, 6, 23, .22), inset 0 1px 0 rgba(255, 255, 255, .035);
+  backdrop-filter: blur(18px);
+}
+
+main .bg-slate-900.border-slate-800 {
+  transition: transform .25s ease, border-color .25s ease, box-shadow .25s ease;
+}
+
+main .bg-slate-900.border-slate-800:hover {
+  border-color: rgba(168, 85, 247, .34) !important;
+  box-shadow: 0 22px 60px rgba(2, 6, 23, .32), 0 0 0 1px rgba(244, 63, 94, .06);
+}
+
+button:not(:disabled), a {
+  transition: transform .2s ease, filter .2s ease, background-color .2s ease;
+}
+
+button:not(:disabled):hover, a:hover {
+  filter: saturate(1.12);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body::before { animation: none; }
 }
 
 /* Login blobs: soft, hand-drawn shapes with a deliberately playful squash-and-stretch loop. */
