@@ -22,7 +22,7 @@ from modules.disturbances import (
     report_unavailability,
     report_workload_overload,
 )
-from modules.notifications import notify_manager
+from modules.notifications import notify_manager, send_email
 from modules.prediction import predict_completion_time
 from modules.prediction_history import get_prediction_records, record_prediction
 from modules.reallocation import (
@@ -57,7 +57,29 @@ def assign(
         f"[Task Allocation] Task #{payload.task_id} Assigned",
         f"Task #{payload.task_id} has been assigned to Employee #{payload.employee_id}.\n\n{message}",
     )
+    emp_email = _get_employee_email(payload.employee_id)
+    if emp_email:
+        background_tasks.add_task(
+            send_email,
+            emp_email,
+            f"[Task Assigned] Task #{payload.task_id}",
+            f"You have been assigned Task #{payload.task_id}.\n\n{message}",
+        )
     return {"success": True, "message": message}
+
+
+def _get_employee_email(employee_id: int) -> str:
+    connection = get_connection()
+    try:
+        row = connection.execute(
+            "SELECT email FROM employees WHERE employee_id = ?",
+            (employee_id,),
+        ).fetchone()
+        return str(row[0] or "").strip() if row else ""
+    except Exception:
+        return ""
+    finally:
+        connection.close()
 
 
 @router.post("/allocation/auto-schedule")
@@ -123,6 +145,14 @@ def approve(
         f"[Reallocation] Task #{payload.task_id} Reassigned",
         f"Task #{payload.task_id} was reallocated from Employee #{payload.old_employee_id} to Employee #{payload.new_employee_id}.\nReason: {payload.reason}",
     )
+    new_emp_email = _get_employee_email(payload.new_employee_id)
+    if new_emp_email:
+        background_tasks.add_task(
+            send_email,
+            new_emp_email,
+            f"[Task Reallocated] Task #{payload.task_id}",
+            f"Task #{payload.task_id} has been reallocated to you.\nReason: {payload.reason}",
+        )
     return {"success": True, "message": message}
 
 
