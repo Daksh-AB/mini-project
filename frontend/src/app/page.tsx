@@ -70,9 +70,6 @@ export default function LoginPage() {
   }
 
   const lookingAway = passwordFocused && !showPassword;
-  const eyeX = lookingAway ? -7 : cursor.x * 6;
-  const eyeY = lookingAway ? -2 : cursor.y * 5;
-  const skew = lookingAway ? -8 : cursor.x * 6;
   const lean = lookingAway ? -5 : cursor.x * 4;
 
   const pwChecks = [
@@ -95,92 +92,24 @@ export default function LoginPage() {
           loginSuccess ? "scale-105 opacity-0" : "scale-100 opacity-100"
         }`}
       >
-        {/* Left: Cute Interactive Characters */}
-        <div className="relative bg-slate-800/40 p-8 flex items-end justify-center min-h-[300px] md:min-h-[480px] overflow-hidden">
-          <div
-            className={`relative flex items-end justify-center select-none transition-transform duration-500 ${
-              loginSuccess ? "-translate-y-10 scale-110" : ""
-            }`}
-          >
-            {/* Purple tall character */}
-            <div
-              className="w-24 h-60 rounded-t-xl bg-[#6c5ce7] flex flex-col items-center pt-8 shadow-md transition-transform duration-200 ease-out origin-bottom"
-              style={{ transform: `skewX(${skew * 0.6}deg) rotate(${lean * 0.6}deg)` }}
-            >
-              <div
-                className="flex gap-3 transition-transform duration-200"
-                style={{ transform: `translateX(${lookingAway ? -14 : cursor.x * 4}px)` }}
-              >
-                {[0, 1].map((i) => (
-                  <div key={i} className="w-4 h-4 rounded-full bg-white flex items-center justify-center overflow-hidden">
-                    <div
-                      className="w-2 h-2 rounded-full bg-slate-950 transition-transform duration-100"
-                      style={{ transform: `translate(${eyeX}px, ${eyeY}px)` }}
-                    />
-                  </div>
-                ))}
+        {/* Left: four expressive, gooey blobs */}
+        <div className="blob-panel" aria-hidden="true">
+          <div className={`blob-stage ${loginSuccess ? "blob-stage--leaving" : ""}`}>
+            {["purple", "coral", "yellow", "blue"].map((color, index) => (
+              <div key={color} className={`blob blob--${color} blob--${index + 1}`}>
+                <div
+                  className="blob-face"
+                  style={{
+                    transform: `translate(${lookingAway ? -7 : cursor.x * (3 + index)}px, ${lookingAway ? -2 : cursor.y * 3}px) rotate(${lean * (0.35 + index * 0.08)}deg)`,
+                  }}
+                >
+                  <span className="blob-eyes">
+                    <i /><i />
+                  </span>
+                  <span className="blob-mouth" />
+                </div>
               </div>
-              <div
-                className="w-3.5 h-1 rounded-full bg-slate-950/70 mt-3 transition-transform duration-200"
-                style={{ transform: `translateX(${lookingAway ? -14 : cursor.x * 4}px)` }}
-              />
-            </div>
-
-            {/* Black tall character */}
-            <div
-              className="w-20 h-44 rounded-t-xl bg-[#18181b] flex flex-col items-center pt-7 shadow-md -ml-4 z-10 transition-transform duration-200 ease-out origin-bottom"
-              style={{ transform: `skewX(${skew * 0.8}deg) rotate(${lean * 0.7}deg)` }}
-            >
-              <div
-                className="flex gap-2.5 transition-transform duration-200"
-                style={{ transform: `translateX(${lookingAway ? -12 : cursor.x * 4}px)` }}
-              >
-                {[0, 1].map((i) => (
-                  <div key={i} className="w-4 h-4 rounded-full bg-white flex items-center justify-center overflow-hidden">
-                    <div
-                      className="w-2 h-2 rounded-full bg-slate-950 transition-transform duration-100"
-                      style={{ transform: `translate(${eyeX}px, ${eyeY}px)` }}
-                    />
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Yellow rounded-top character */}
-            <div
-              className="w-20 h-32 rounded-t-full bg-[#facc15] flex flex-col items-center pt-8 shadow-md -ml-3 z-20 transition-transform duration-200 ease-out origin-bottom"
-              style={{ transform: `skewX(${skew * 0.5}deg) rotate(${lean * 0.5}deg)` }}
-            >
-              <div
-                className="flex gap-3 transition-transform duration-200"
-                style={{ transform: `translateX(${lookingAway ? -10 : cursor.x * 5}px)` }}
-              >
-                <div className="w-2 h-2 rounded-full bg-slate-950" />
-                <div className="w-2 h-2 rounded-full bg-slate-950" />
-              </div>
-              <div
-                className="w-4 h-0.5 rounded-full bg-slate-950 mt-3 transition-transform duration-200"
-                style={{ transform: `translateX(${lookingAway ? -10 : cursor.x * 5}px)` }}
-              />
-            </div>
-
-            {/* Orange semicircle character in front */}
-            <div
-              className="absolute bottom-0 -left-8 w-40 h-20 rounded-t-full bg-[#f97316] flex flex-col items-center pt-6 shadow-lg z-30 transition-transform duration-200 ease-out origin-bottom"
-              style={{ transform: `skewX(${skew * 0.4}deg)` }}
-            >
-              <div
-                className="flex gap-5 transition-transform duration-200"
-                style={{ transform: `translateX(${lookingAway ? -14 : cursor.x * 6}px)` }}
-              >
-                <div className="w-2 h-2 rounded-full bg-slate-950" />
-                <div className="w-2 h-2 rounded-full bg-slate-950" />
-              </div>
-              <div
-                className="w-4 h-2 rounded-b-full bg-slate-950 mt-1.5 transition-transform duration-200"
-                style={{ transform: `translateX(${lookingAway ? -14 : cursor.x * 6}px)` }}
-              />
-            </div>
+            ))}
           </div>
         </div>
 
