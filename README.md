@@ -183,6 +183,25 @@ as secret environment variables. The API currently uses the same SQLite
 fallback as local development; move it to PostgreSQL before treating a
 multi-instance deployment as production-ready.
 
+### Email notifications
+
+The API sends assignment, reallocation, disturbance, and test notifications
+from the configured SMTP account. For Gmail, use a Google App Password rather
+than the normal account password. Configure these Render environment variables:
+
+```text
+SMTP_USER=sender@gmail.com
+SMTP_PASSWORD=16-character-Google-App-Password
+MANAGER_EMAIL=manager-recipient@example.com
+SMTP_HOST=smtp.gmail.com
+SMTP_PORT=587
+```
+
+`MANAGER_EMAIL` receives system/manager alerts. If omitted, `SMTP_USER` is used.
+After saving the variables, redeploy the API and call the manager-only
+`POST /api/v1/notifications/test` endpoint; its response includes the SMTP
+error when delivery fails.
+
 ## Main project areas
 
 | Path | Purpose |

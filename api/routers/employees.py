@@ -85,8 +85,9 @@ def edit_employee(employee_id: int, payload: EmployeeCreate, current_user: dict 
     connection = get_connection()
     try:
         _ensure_email_column(connection)
-        connection.execute("UPDATE employees SET email = ? WHERE employee_id = ?", (email, employee_id))
-        connection.commit()
+        if email:
+            connection.execute("UPDATE employees SET email = ? WHERE employee_id = ?", (email, employee_id))
+            connection.commit()
         employee = connection.execute("SELECT * FROM employees WHERE employee_id = ?", (employee_id,)).fetchone()
         return records([employee])[0]
     finally:
