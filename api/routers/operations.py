@@ -22,7 +22,7 @@ from modules.disturbances import (
     report_unavailability,
     report_workload_overload,
 )
-from modules.notifications import notify_manager, send_email
+from modules.notifications import notify_manager, send_email, send_email_with_status
 from modules.prediction import predict_completion_time
 from modules.prediction_history import get_prediction_records, record_prediction
 from modules.reallocation import (
@@ -466,3 +466,17 @@ def retrain_model(current_user: dict = Depends(require_manager)) -> dict:
     eval_path = Path("models/model_evaluation.json")
     metrics = json.loads(eval_path.read_text(encoding="utf-8")) if eval_path.exists() else {}
     return {"success": True, "message": "Model evaluation refreshed.", "metrics": metrics}
+
+
+@router.post("/notifications/test")
+def test_email_notification(current_user: dict = Depends(require_manager)) -> dict:
+    del current_user
+    import os
+
+    target = os.getenv("MANAGER_EMAIL", "").strip() or os.getenv("SMTP_USER", "").strip()
+    ok, detail = send_email_with_status(
+        target,
+        "[Task Allocation] Test Email",
+        "Your automated SMTP email system is working!",
+    )
+    return {"success": ok, "detail": detail}
