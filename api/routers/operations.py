@@ -1,7 +1,7 @@
 import csv
 import io
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
 from fastapi.responses import Response
 
 from api.schemas import (
@@ -22,6 +22,7 @@ from modules.disturbances import (
     report_unavailability,
     report_workload_overload,
 )
+from modules.notifications import notify_manager
 from modules.prediction import predict_completion_time
 from modules.prediction_history import get_prediction_records, record_prediction
 from modules.reallocation import (
@@ -42,11 +43,20 @@ def recommendations(task_id: int, current_user: dict = Depends(require_user)) ->
 
 
 @router.post("/allocation/assign")
-def assign(payload: AssignmentCreate, current_user: dict = Depends(require_manager)) -> dict:
+def assign(
+    payload: AssignmentCreate,
+    background_tasks: BackgroundTasks,
+    current_user: dict = Depends(require_manager),
+) -> dict:
     del current_user
     success, message = assign_task(payload.task_id, payload.employee_id)
     if not success:
         raise HTTPException(status_code=400, detail=message)
+    background_tasks.add_task(
+        notify_manager,
+        f"[Task Allocation] Task #{payload.task_id} Assigned",
+        f"Task #{payload.task_id} has been assigned to Employee #{payload.employee_id}.\n\n{message}",
+    )
     return {"success": True, "message": message}
 
 
@@ -94,7 +104,11 @@ def replacement_recommendations(
 
 
 @router.post("/reallocation/approve")
-def approve(payload: ReallocationApproval, current_user: dict = Depends(require_manager)) -> dict:
+def approve(
+    payload: ReallocationApproval,
+    background_tasks: BackgroundTasks,
+    current_user: dict = Depends(require_manager),
+) -> dict:
     del current_user
     success, message = approve_reallocation(
         payload.task_id,
@@ -104,6 +118,11 @@ def approve(payload: ReallocationApproval, current_user: dict = Depends(require_
     )
     if not success:
         raise HTTPException(status_code=400, detail=message)
+    background_tasks.add_task(
+        notify_manager,
+        f"[Reallocation] Task #{payload.task_id} Reassigned",
+        f"Task #{payload.task_id} was reallocated from Employee #{payload.old_employee_id} to Employee #{payload.new_employee_id}.\nReason: {payload.reason}",
+    )
     return {"success": True, "message": message}
 
 
@@ -231,7 +250,11 @@ def list_disturbances(current_user: dict = Depends(require_user)) -> list[dict]:
 
 
 @router.post("/disturbances")
-def create_disturbance(payload: DisturbanceCreate, current_user: dict = Depends(require_manager)) -> dict:
+def create_disturbance(
+    payload: DisturbanceCreate,
+    background_tasks: BackgroundTasks,
+    current_user: dict = Depends(require_manager),
+) -> dict:
     del current_user
     if payload.disturbance_type == "unavailability":
         if payload.employee_id is None:
@@ -248,6 +271,11 @@ def create_disturbance(payload: DisturbanceCreate, current_user: dict = Depends(
 
     if not success:
         raise HTTPException(status_code=400, detail=message)
+    background_tasks.add_task(
+        notify_manager,
+        f"[Disturbance Alert] {payload.disturbance_type.replace('_', ' ').title()}",
+        f"A disturbance was reported.\nType: {payload.disturbance_type}\nDetails: {payload.description}",
+    )
     return {"success": True, "message": message}
 
 
