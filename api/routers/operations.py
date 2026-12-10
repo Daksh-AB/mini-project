@@ -294,12 +294,9 @@ def list_users(current_user: dict = Depends(require_manager)) -> list[dict]:
 @router.post("/users")
 def create_user(payload: UserCreate, current_user: dict = Depends(require_manager)) -> dict:
     del current_user
-    import hashlib
-    import os
+    from modules.extras import hash_password
 
-    salt = os.urandom(16).hex()
-    digest = hashlib.pbkdf2_hmac("sha256", payload.password.encode("utf-8"), salt.encode("utf-8"), 100_000).hex()
-    password_hash = f"pbkdf2_sha256${salt}${digest}"
+    password_hash = hash_password(payload.password)
 
     connection = get_connection()
     try:
