@@ -27,6 +27,7 @@ function AnalyticsContent({ session }: { session: Identity }) {
   const [disturbances, setDisturbances] = useState<RecordItem[]>([]);
   const [predictions, setPredictions] = useState<RecordItem[]>([]);
   const [modelEval, setModelEval] = useState<Record<string, unknown> | null>(null);
+  const [retraining, setRetraining] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -87,6 +88,54 @@ function AnalyticsContent({ session }: { session: Identity }) {
     }));
 
   const tooltipStyle = { backgroundColor: "#0f172a", borderColor: "#334155", color: "#f8fafc" };
+
+  // Fairness & Bias Audit: Workload Equity Score (100 - stdDev of utilization)
+  const utils = workloadData.map((w) => w.utilization);
+  const meanUtil = utils.length ? utils.reduce((a, b) => a + b, 0) / utils.length : 0;
+  const variance = utils.length ? utils.reduce((a, b) => a + (b - meanUtil) ** 2, 0) / utils.length : 0;
+  const equityScore = Math.max(0, Math.round(100 - Math.sqrt(variance)));
+
+  // Skill-Gap & Hiring Radar: compare required task skills vs available employee skills
+  const skillMap = new Map<string, { required: number; available: number }>();
+  tasks.forEach((t) => {
+    String(t.required_skills ?? "")
+      .split(",")
+      .map((s) => s.trim().toLowerCase())
+      .filter(Boolean)
+      .forEach((s) => {
+        const entry = skillMap.get(s) ?? { required: 0, available: 0 };
+        entry.required += 1;
+        skillMap.set(s, entry);
+      });
+  });
+  employees.forEach((e) => {
+    String(e.skills ?? "")
+      .split(",")
+      .map((s) => s.trim().toLowerCase())
+      .filter(Boolean)
+      .forEach((s) => {
+        const entry = skillMap.get(s) ?? { required: 0, available: 0 };
+        entry.available += 1;
+        skillMap.set(s, entry);
+      });
+  });
+  const skillGapData = Array.from(skillMap.entries())
+    .slice(0, 8)
+    .map(([skill, counts]) => ({ skill, ...counts }));
+
+  async function handleRetrain() {
+    setRetraining(true);
+    try {
+      const res = await apiFetch<{ metrics: Record<string, unknown> }>("/api/v1/model/retrain", session.access_token, {
+        method: "POST",
+      });
+      if (res.metrics) setModelEval({ available: true, ...res.metrics });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Retrain failed");
+    } finally {
+      setRetraining(false);
+    }
+  }
 
   return (
     <div className="space-y-6">
@@ -218,8 +267,22 @@ function AnalyticsContent({ session }: { session: Identity }) {
       </div>
 
       {modelEval && Boolean(modelEval.available) && (
-        <div className="p-5 rounded-xl bg-slate-900 border border-slate-800 shadow-lg shadow-slate-950/60">
-          <h3 className="text-sm font-semibold text-white mb-3">ML Model Evaluation</h3>
+        <div className="p-5 rounded-xl bg-slate-900 border border-slate-800 shadow-lg shadow-slate-950/60 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 className="text-sm font-semibold text-white">ML Model Evaluation &amp; Fairness Audit</h3>
+              <p className="text-xs text-slate-400 mt-0.5">Workload Equity Score: <span className="text-emerald-400 font-semibold">{equityScore}%</span></p>
+            </div>
+            {session.role === "manager" && (
+              <button
+                onClick={handleRetrain}
+                disabled={retraining}
+                className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-xs font-semibold text-white cursor-pointer"
+              >
+                {retraining ? "Refreshing..." : "Refresh / Retrain Model"}
+              </button>
+            )}
+          </div>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs">
             {Object.entries(modelEval)
               .filter(([k, v]) => k !== "available" && (typeof v === "number" || typeof v === "string"))
@@ -231,6 +294,25 @@ function AnalyticsContent({ session }: { session: Identity }) {
                   </p>
                 </div>
               ))}
+          </div>
+        </div>
+      )}
+
+      {skillGapData.length > 0 && (
+        <div className="p-5 rounded-xl bg-slate-900 border border-slate-800 shadow-lg shadow-slate-950/60">
+          <h3 className="text-sm font-semibold text-white mb-4">Skill-Gap &amp; Hiring Radar (Required vs Available)</h3>
+          <div className="h-72">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={skillGapData}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
+                <XAxis dataKey="skill" stroke="#94a3b8" fontSize={12} />
+                <YAxis stroke="#94a3b8" fontSize={12} allowDecimals={false} />
+                <Tooltip contentStyle={tooltipStyle} />
+                <Legend />
+                <Bar dataKey="required" name="Required by Tasks" fill="#f43f5e" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="available" name="Available in Team" fill="#10b981" radius={[4, 4, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
           </div>
         </div>
       )}

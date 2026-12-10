@@ -19,6 +19,7 @@ function TasksContent({ session }: { session: Identity }) {
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [nlQuery, setNlQuery] = useState("");
+  const [viewMode, setViewMode] = useState<"table" | "kanban">("table");
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
 
@@ -96,19 +97,23 @@ function TasksContent({ session }: { session: Identity }) {
     }
   }
 
-  async function handleComplete(id: number) {
+  async function handleStatusChange(id: number, status: "Pending" | "In Progress" | "Completed" | "Delayed") {
     setError("");
     setNotice("");
     try {
       await apiFetch(`/api/v1/tasks/${id}/status`, session.access_token, {
         method: "PATCH",
-        body: JSON.stringify({ status: "Completed" }),
+        body: JSON.stringify({ status }),
       });
-      setNotice("Task marked completed.");
+      setNotice(`Task #${id} moved to ${status}.`);
       await loadTasks();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to complete task");
+      setError(err instanceof Error ? err.message : "Failed to update status");
     }
+  }
+
+  async function handleComplete(id: number) {
+    await handleStatusChange(id, "Completed");
   }
 
   async function handleDelete(id: number) {
@@ -186,6 +191,71 @@ function TasksContent({ session }: { session: Identity }) {
         </div>
       )}
 
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex gap-2">
+          <button
+            onClick={() => setViewMode("table")}
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${viewMode === "table" ? "bg-indigo-600 text-white" : "bg-slate-800 text-slate-300"}`}
+          >
+            Table View
+          </button>
+          <button
+            onClick={() => setViewMode("kanban")}
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${viewMode === "kanban" ? "bg-indigo-600 text-white" : "bg-slate-800 text-slate-300"}`}
+          >
+            Kanban Board
+          </button>
+        </div>
+        <span className="text-xs text-slate-400">
+          SLA Alerts: {tasks.filter((t) => t.status === "Delayed" || t.priority === "Critical").length} high-risk
+        </span>
+      </div>
+
+      {viewMode === "kanban" ? (
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+          {(["Pending", "In Progress", "Completed", "Delayed"] as const).map((col) => {
+            const colTasks = tasks.filter((t) => (t.status ?? "Pending") === col);
+            return (
+              <div key={col} className="p-3 rounded-xl bg-slate-900 border border-slate-800 space-y-3">
+                <div className="flex items-center justify-between">
+                  <h4 className="text-xs font-semibold text-white">{col}</h4>
+                  <span className="px-2 py-0.5 rounded-full text-[10px] bg-slate-800 text-slate-300">{colTasks.length}</span>
+                </div>
+                <div className="space-y-2">
+                  {colTasks.map((t) => {
+                    const id = Number(t.task_id ?? t.id);
+                    return (
+                      <div key={id} className="p-3 rounded-lg bg-slate-950 border border-slate-800 space-y-2">
+                        <div className="flex items-start justify-between gap-2">
+                          <p className="text-xs font-semibold text-white">#{id} {String(t.title ?? "")}</p>
+                          {(t.priority === "Critical" || col === "Delayed") && (
+                            <span className="px-1.5 py-0.5 rounded text-[10px] bg-red-950 text-red-300 border border-red-800 shrink-0">
+                              SLA
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-[11px] text-slate-400">{String(t.required_skills ?? "")} · {Number(t.estimated_hours ?? 0)}h</p>
+                        {isManager && col !== "Completed" && (
+                          <div className="flex gap-1.5 pt-1">
+                            {col === "Pending" && (
+                              <button onClick={() => handleStatusChange(id, "In Progress")} className="px-2 py-0.5 rounded bg-indigo-600 text-[10px] text-white cursor-pointer">Start</button>
+                            )}
+                            <button onClick={() => handleStatusChange(id, "Completed")} className="px-2 py-0.5 rounded bg-emerald-600 text-[10px] text-white cursor-pointer">Complete</button>
+                            {col !== "Delayed" && (
+                              <button onClick={() => handleStatusChange(id, "Delayed")} className="px-2 py-0.5 rounded bg-amber-600 text-[10px] text-white cursor-pointer">Delay</button>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                  {colTasks.length === 0 && <p className="text-[11px] text-slate-500 text-center py-4">Empty</p>}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      ) : (
       <div className="rounded-xl bg-slate-900 border border-slate-800 overflow-x-auto">
         <div className="p-3 border-b border-slate-800 flex flex-wrap gap-2"><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search tasks or skills..." className="flex-1 min-w-[220px] px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-sm text-white" /><select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-sm text-white"><option>All</option><option>Pending</option><option>In Progress</option><option>Completed</option><option>Delayed</option></select><button type="button" onClick={exportTasks} className="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-indigo-300 cursor-pointer">Export CSV</button></div>
         <table className="w-full text-left text-sm">
@@ -269,6 +339,7 @@ function TasksContent({ session }: { session: Identity }) {
           </tbody>
         </table>
       </div>
+      )}
     </div>
   );
 }

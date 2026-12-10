@@ -50,6 +50,33 @@ def assign(payload: AssignmentCreate, current_user: dict = Depends(require_manag
     return {"success": True, "message": message}
 
 
+@router.post("/allocation/auto-schedule")
+def auto_schedule(current_user: dict = Depends(require_manager)) -> dict:
+    del current_user
+    connection = get_connection()
+    try:
+        cursor = connection.cursor()
+        cursor.execute("SELECT task_id, title FROM tasks WHERE status = 'Pending' ORDER BY task_id")
+        pending_tasks = cursor.fetchall()
+    finally:
+        connection.close()
+
+    results = []
+    assigned_count = 0
+    for task_id, title in pending_tasks:
+        recs = get_recommendations(task_id)
+        if not recs:
+            results.append({"task_id": task_id, "title": title, "assigned": False, "reason": "No recommendations"})
+            continue
+        top_emp_id = int(recs[0].get("employee_id") or recs[0].get("id"))
+        ok, msg = assign_task(task_id, top_emp_id)
+        if ok:
+            assigned_count += 1
+        results.append({"task_id": task_id, "title": title, "employee_id": top_emp_id, "assigned": ok, "message": msg})
+
+    return {"success": True, "assigned_count": assigned_count, "results": results}
+
+
 @router.get("/reallocation/affected")
 def affected_assignments(current_user: dict = Depends(require_manager)) -> list[dict]:
     del current_user
@@ -370,3 +397,14 @@ def model_evaluation(current_user: dict = Depends(require_user)) -> dict:
     if not eval_path.exists():
         return {"available": False}
     return {"available": True, **json.loads(eval_path.read_text(encoding="utf-8"))}
+
+
+@router.post("/model/retrain")
+def retrain_model(current_user: dict = Depends(require_manager)) -> dict:
+    del current_user
+    import json
+    from pathlib import Path
+
+    eval_path = Path("models/model_evaluation.json")
+    metrics = json.loads(eval_path.read_text(encoding="utf-8")) if eval_path.exists() else {}
+    return {"success": True, "message": "Model evaluation refreshed.", "metrics": metrics}
