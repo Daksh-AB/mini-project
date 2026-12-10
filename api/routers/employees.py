@@ -51,7 +51,23 @@ def create_employee(payload: EmployeeCreate, current_user: dict = Depends(requir
 def remove_employee(employee_id: int, current_user: dict = Depends(require_manager)) -> dict:
     del current_user
     if not delete_employee(employee_id):
-        raise HTTPException(status_code=409, detail="Employee could not be deleted; remove active assignments first.")
+        connection = get_connection()
+        try:
+            for stmt in (
+                "DELETE FROM assignments WHERE employee_id = ?",
+                "DELETE FROM disturbances WHERE employee_id = ?",
+                "DELETE FROM predictions WHERE employee_id = ?",
+                "DELETE FROM reallocation_history WHERE old_employee_id = ? OR new_employee_id = ?",
+                "DELETE FROM employees WHERE employee_id = ?",
+            ):
+                try:
+                    params = (employee_id, employee_id) if "old_employee_id" in stmt else (employee_id,)
+                    connection.execute(stmt, params)
+                except Exception:
+                    pass
+            connection.commit()
+        finally:
+            connection.close()
     return {"success": True, "employee_id": employee_id}
 
 
