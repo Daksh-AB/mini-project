@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 
 import AppShell from "@/components/AppShell";
+import AvailabilityBadge from "@/components/AvailabilityBadge";
 import { apiFetch, type Identity, type RecordItem } from "@/lib/api";
 
 function EmployeesContent({ session }: { session: Identity }) {
@@ -147,7 +148,7 @@ function EmployeesContent({ session }: { session: Identity }) {
                     {isEditing ? (
                       <input value={editName} onChange={(e) => setEditName(e.target.value)} className="px-2 py-1 rounded bg-slate-950 border border-slate-700 text-sm text-white" />
                     ) : (
-                      String(emp.name ?? "")
+                      <span className="inline-flex items-center gap-2">{String(emp.name ?? "")} <AvailabilityBadge employee={emp} compact /></span>
                     )}
                   </td>
                   <td className="p-3 text-slate-400 text-xs">{String(emp.email ?? "-")}</td>
@@ -158,7 +159,7 @@ function EmployeesContent({ session }: { session: Identity }) {
                       String(emp.skills ?? "")
                     )}
                   </td>
-                  <td className="p-3 text-slate-300">{String(emp.availability ?? "Available")}</td>
+                  <td className="p-3"><AvailabilityBadge employee={emp} /></td>
                   <td className="p-3 text-slate-300">
                     {Number(emp.current_workload ?? 0)} / {Number(emp.max_capacity ?? 40)} hrs
                   </td>

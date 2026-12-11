@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 
 import AppShell from "@/components/AppShell";
+import AvailabilityBadge from "@/components/AvailabilityBadge";
 import { apiFetch, type Identity, type RecordItem } from "@/lib/api";
 
 function AllocationContent({ session }: { session: Identity }) {
@@ -143,7 +144,7 @@ function AllocationContent({ session }: { session: Identity }) {
               const empId = Number(rec.employee_id ?? rec.id);
               return (
                 <tr key={empId || idx} className="hover:bg-slate-800/40 transition-colors">
-                  <td className="p-3 font-medium text-white">#{idx + 1} {String(rec.name ?? rec.employee_name ?? empId)}</td>
+                  <td className="p-3 font-medium text-white"><span className="inline-flex items-center gap-2">#{idx + 1} {String(rec.name ?? rec.employee_name ?? empId)} <AvailabilityBadge employee={rec} compact /></span></td>
                   <td className="p-3 text-indigo-300 font-semibold">
                     {Math.max(0, Number(rec.score ?? 0) * (1 - capacityDropPct / 200)).toFixed(2)}
                   </td>

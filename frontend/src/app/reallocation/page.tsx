@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 
 import AppShell from "@/components/AppShell";
+import AvailabilityBadge from "@/components/AvailabilityBadge";
 import { apiFetch, type Identity, type RecordItem } from "@/lib/api";
 
 function ReallocationContent({ session }: { session: Identity }) {
@@ -113,7 +114,7 @@ function ReallocationContent({ session }: { session: Identity }) {
               const empId = Number(rep.employee_id);
               return (
                 <tr key={empId}>
-                  <td className="p-3 font-medium text-white">{String(rep.name ?? rep.employee_name ?? empId)}</td>
+                  <td className="p-3 font-medium text-white"><span className="inline-flex items-center gap-2">{String(rep.name ?? rep.employee_name ?? empId)} <AvailabilityBadge employee={rep} compact /></span></td>
                   <td className="p-3 text-indigo-300 font-semibold">{Number(rep.score ?? 0).toFixed(2)}</td>
                   <td className="p-3">
                     <button
