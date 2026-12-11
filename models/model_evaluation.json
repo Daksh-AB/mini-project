@@ -1,6 +1,12 @@
 {
-  "best_model": "Gradient Boosting",
-  "selection_metric": "mean cross-validation RMSE on training split",
+  "best_model": "Histogram Gradient Boosting",
+  "ensemble_members": [
+    "Histogram Gradient Boosting",
+    "Extra Trees",
+    "Random Forest"
+  ],
+  "ensemble_selected": false,
+  "selection_metric": "mean 3-fold cross-validation RMSE",
   "features": [
     "estimated_hours",
     "priority",
@@ -9,54 +15,79 @@
     "task_complexity",
     "experience_years",
     "skill_match_ratio",
-    "historical_performance"
+    "historical_performance",
+    "estimated_log",
+    "workload_pressure",
+    "skill_gap",
+    "complexity_hours",
+    "capacity_strain",
+    "experience_log",
+    "performance_inverse"
   ],
   "target": "actual_hours",
-  "total_records": 5000,
-  "training_records": 4000,
-  "testing_records": 1000,
-  "cross_validation_folds": 5,
+  "total_records": 20000,
+  "training_records": 16000,
+  "testing_records": 4000,
+  "cross_validation_folds": 3,
   "random_state": 42,
+  "synthetic_data_notice": "Training pool is synthetic augmentation for demonstration; evaluate on real completed-task history before production claims.",
   "results": [
     {
-      "model": "Mean Baseline",
-      "cv_rmse_mean": 20.7077,
-      "cv_rmse_std": 0.3372,
-      "test_mae": 17.0152,
-      "test_rmse": 20.7025,
-      "test_r2": -0.0005
-    },
-    {
       "model": "Ridge Regression",
-      "cv_rmse_mean": 5.1319,
-      "cv_rmse_std": 0.127,
-      "test_mae": 3.6736,
-      "test_rmse": 4.9548,
-      "test_r2": 0.9427
+      "cv_rmse_mean": 3.8937,
+      "cv_rmse_std": 0.0561,
+      "test_mae": 2.6397,
+      "test_rmse": 3.7948,
+      "test_r2": 0.9549
     },
     {
       "model": "Random Forest",
-      "cv_rmse_mean": 3.7805,
-      "cv_rmse_std": 0.0724,
-      "test_mae": 2.8143,
-      "test_rmse": 3.7312,
-      "test_r2": 0.9675
-    },
-    {
-      "model": "Gradient Boosting",
-      "cv_rmse_mean": 3.236,
-      "cv_rmse_std": 0.1338,
-      "test_mae": 2.4151,
-      "test_rmse": 3.2383,
-      "test_r2": 0.9755
+      "cv_rmse_mean": 3.3335,
+      "cv_rmse_std": 0.2017,
+      "test_mae": 1.9849,
+      "test_rmse": 2.9226,
+      "test_r2": 0.9732
     },
     {
       "model": "Extra Trees",
-      "cv_rmse_mean": 3.5166,
-      "cv_rmse_std": 0.0847,
-      "test_mae": 2.5937,
-      "test_rmse": 3.4124,
-      "test_r2": 0.9728
+      "cv_rmse_mean": 3.2798,
+      "cv_rmse_std": 0.286,
+      "test_mae": 1.9394,
+      "test_rmse": 2.7855,
+      "test_r2": 0.9757
+    },
+    {
+      "model": "Gradient Boosting",
+      "cv_rmse_mean": 4.7646,
+      "cv_rmse_std": 0.4676,
+      "test_mae": 2.3938,
+      "test_rmse": 4.116,
+      "test_r2": 0.9469
+    },
+    {
+      "model": "Histogram Gradient Boosting",
+      "cv_rmse_mean": 2.9388,
+      "cv_rmse_std": 0.3047,
+      "test_mae": 1.7225,
+      "test_rmse": 2.4339,
+      "test_r2": 0.9814
+    },
+    {
+      "model": "Weighted Ensemble",
+      "members": [
+        "Histogram Gradient Boosting",
+        "Extra Trees",
+        "Random Forest"
+      ],
+      "weights": [
+        0.340278,
+        0.3049,
+        0.299987
+      ],
+      "cv_rmse_mean": 3.174,
+      "test_mae": 1.7965,
+      "test_rmse": 2.5472,
+      "test_r2": 0.9797
     }
   ]
 }

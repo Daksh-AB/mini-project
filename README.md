@@ -128,6 +128,15 @@ Train and save the model:
 python models/train_model.py
 ```
 
+The training pipeline combines every `data/training_data*.csv` file (excluding
+backups). Run `python data/generate_extended_dataset.py` before training to add
+15,000 mixed operational scenarios. Training engineers workload pressure,
+capacity strain, skill gaps and non-linear experience/performance features,
+compares five regressors with cross-validation, and saves a weighted ensemble
+of the strongest three models. The generated data is synthetic augmentation for
+demonstration; evaluate on real completed-task history before making accuracy
+or productivity claims.
+
 The model is saved to `models/completion_time_model.pkl` and its evaluation is
 written to `models/model_evaluation.json`.
 

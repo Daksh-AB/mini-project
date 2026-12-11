@@ -1,5 +1,6 @@
 """Shared model loading and prediction utilities."""
 
+import math
 from functools import lru_cache
 from pathlib import Path
 
@@ -16,7 +17,27 @@ FEATURES = (
     "experience_years",
     "skill_match_ratio",
     "historical_performance",
+    "estimated_log",
+    "workload_pressure",
+    "skill_gap",
+    "complexity_hours",
+    "capacity_strain",
+    "experience_log",
+    "performance_inverse",
 )
+
+
+def engineer_features(values):
+    """Build the same interaction features used by the training pipeline."""
+    data = dict(values)
+    data["estimated_log"] = math.log1p(float(data["estimated_hours"]))
+    data["workload_pressure"] = float(data["workload_ratio"]) ** 2
+    data["skill_gap"] = 1.0 - float(data["skill_match_ratio"])
+    data["complexity_hours"] = float(data["estimated_hours"]) * float(data["task_complexity"])
+    data["capacity_strain"] = float(data["estimated_hours"]) * float(data["workload_ratio"])
+    data["experience_log"] = math.log1p(float(data["experience_years"]))
+    data["performance_inverse"] = 1.0 / min(max(float(data["historical_performance"]), .5), 1.5)
+    return data
 
 
 def validate_prediction_inputs(values):
@@ -78,5 +99,6 @@ def predict(model, values):
         "High": 3,
         "Critical": 3,
     }[values["priority"]]
+    numeric_values = engineer_features(numeric_values)
     frame = pd.DataFrame([{feature: numeric_values[feature] for feature in FEATURES}])
     return max(0.5, float(model.predict(frame)[0]))
