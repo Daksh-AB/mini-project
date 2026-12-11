@@ -29,6 +29,7 @@ type ModelEvaluation = {
     test_r2?: number;
   }>;
 };
+type RiskEvaluation = { available?: boolean; source?: string; records?: number; accuracy?: number; macro_f1?: number; notice?: string };
 
 const numberValue = (value: unknown, fallback = 0) => {
   const parsed = Number(value);
@@ -55,6 +56,7 @@ function PredictionsContent({ session }: { session: Identity }) {
   const [employees, setEmployees] = useState<RecordItem[]>([]);
   const [history, setHistory] = useState<RecordItem[]>([]);
   const [evaluation, setEvaluation] = useState<ModelEvaluation | null>(null);
+  const [riskEvaluation, setRiskEvaluation] = useState<RiskEvaluation | null>(null);
   const [taskId, setTaskId] = useState("");
   const [employeeId, setEmployeeId] = useState("");
   const [savePrediction, setSavePrediction] = useState(true);
@@ -64,16 +66,18 @@ function PredictionsContent({ session }: { session: Identity }) {
 
   async function loadData() {
     try {
-      const [tks, emps, hist, modelEval] = await Promise.all([
+      const [tks, emps, hist, modelEval, riskEval] = await Promise.all([
         apiFetch<RecordItem[]>("/api/v1/tasks", session.access_token),
         apiFetch<RecordItem[]>("/api/v1/employees", session.access_token),
         apiFetch<RecordItem[]>("/api/v1/predictions/history", session.access_token),
         apiFetch<ModelEvaluation>("/api/v1/model/evaluation", session.access_token),
+        apiFetch<RiskEvaluation>("/api/v1/model/risk/evaluation", session.access_token),
       ]);
       setTasks(tks);
       setEmployees(emps);
       setHistory(hist);
       setEvaluation(modelEval);
+      setRiskEvaluation(riskEval);
       if (tks.length > 0 && !taskId) setTaskId(String(tks[0].task_id ?? tks[0].id));
       if (emps.length > 0 && !employeeId) setEmployeeId(String(emps[0].employee_id ?? emps[0].id));
     } catch (err) {
@@ -221,6 +225,13 @@ function PredictionsContent({ session }: { session: Identity }) {
           {history.length ? <div className="h-56 mt-4"><ResponsiveContainer width="100%" height="100%"><BarChart data={history.slice(0, 12).map((item, index) => ({ name: `#${String(item.task_id ?? index + 1)}`, predicted: numberValue(item.predicted_hours) }))}><XAxis dataKey="name" stroke="#64748b" fontSize={10} /><YAxis stroke="#64748b" fontSize={10} unit="h" /><Tooltip contentStyle={{ backgroundColor: "#0f172a", borderColor: "#334155", color: "#f8fafc" }} formatter={(value) => [`${Number(value).toFixed(2)}h`, "Predicted"]} /><Bar dataKey="predicted" fill="#22d3ee" radius={[4, 4, 0, 0]} /></BarChart></ResponsiveContainer></div> : <p className="mt-5 text-xs text-slate-500">Save a prediction to populate this chart.</p>}
         </div>
       </div>
+      {riskEvaluation?.available && (
+        <div className="p-5 rounded-xl bg-slate-900 border border-amber-500/30">
+          <div className="flex flex-wrap items-center justify-between gap-3"><div><h3 className="text-sm font-semibold text-white">Separate project-risk model</h3><p className="text-xs text-slate-400 mt-1">This signal describes project delivery risk; it is not an employee rating and does not replace completion-time prediction.</p></div><span className="text-[10px] px-2 py-1 rounded-full bg-amber-500/15 text-amber-300">Kaggle-backed</span></div>
+          <div className="mt-4 grid grid-cols-2 md:grid-cols-4 gap-3 text-xs"><div className="rounded-lg bg-slate-950 p-3"><span className="text-slate-500">Records</span><strong className="block mt-1 text-white">{riskEvaluation.records?.toLocaleString()}</strong></div><div className="rounded-lg bg-slate-950 p-3"><span className="text-slate-500">Accuracy</span><strong className="block mt-1 text-white">{((riskEvaluation.accuracy ?? 0) * 100).toFixed(1)}%</strong></div><div className="rounded-lg bg-slate-950 p-3"><span className="text-slate-500">Macro F1</span><strong className="block mt-1 text-white">{((riskEvaluation.macro_f1 ?? 0) * 100).toFixed(1)}%</strong></div><div className="rounded-lg bg-slate-950 p-3"><span className="text-slate-500">Source</span><strong className="block mt-1 truncate text-white" title={riskEvaluation.source}>{riskEvaluation.source?.replace("Kaggle: ", "")}</strong></div></div>
+          <p className="mt-3 text-[11px] text-amber-300/80">{riskEvaluation.notice}</p>
+        </div>
+      )}
 
       <div className="rounded-xl bg-slate-900 border border-slate-800 overflow-x-auto">
         <div className="p-4 border-b border-slate-800">

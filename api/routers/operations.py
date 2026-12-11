@@ -9,6 +9,7 @@ from api.schemas import (
     DisturbanceCreate,
     DisturbanceUpdate,
     PredictionCreate,
+    ProjectRiskPrediction,
     ReallocationApproval,
     UserCreate,
 )
@@ -31,6 +32,7 @@ from modules.reallocation import (
     get_replacement_recommendations,
 )
 from modules.reports import PERIODS, build_report
+from modules.project_risk import predict_project_risk
 
 
 router = APIRouter(tags=["operations"])
@@ -452,6 +454,28 @@ def model_evaluation(current_user: dict = Depends(require_user)) -> dict:
     from pathlib import Path
 
     eval_path = Path("models/model_evaluation.json")
+    if not eval_path.exists():
+        return {"available": False}
+    return {"available": True, **json.loads(eval_path.read_text(encoding="utf-8"))}
+
+
+@router.post("/model/risk/predict")
+def project_risk_prediction(payload: ProjectRiskPrediction, current_user: dict = Depends(require_user)) -> dict:
+    del current_user
+    try:
+        result = predict_project_risk(payload.model_dump())
+    except FileNotFoundError as error:
+        raise HTTPException(status_code=503, detail=str(error)) from error
+    result["explanation"] = "Project-level risk signal based on timeline, complexity, dependencies, resource contention, delivery history, and team context. It is not an employee rating."
+    return result
+
+
+@router.get("/model/risk/evaluation")
+def project_risk_evaluation(current_user: dict = Depends(require_user)) -> dict:
+    del current_user
+    import json
+    from pathlib import Path
+    eval_path = Path("models/project_risk_evaluation.json")
     if not eval_path.exists():
         return {"available": False}
     return {"available": True, **json.loads(eval_path.read_text(encoding="utf-8"))}

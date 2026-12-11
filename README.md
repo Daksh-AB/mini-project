@@ -143,6 +143,22 @@ written to `models/model_evaluation.json`.
 The included dataset is synthetic and is useful for demonstrating the flow. Its
 metrics should not be treated as evidence of real-world prediction accuracy.
 
+### Public project-risk model
+
+The repository also includes a separate project-level risk classifier trained
+from the public Kaggle dataset `ka66ledata/project-management-risk-raw` (4,000
+records). It predicts `Low`, `Medium`, `High`, or `Critical` project risk from
+timeline, complexity, dependencies, resourcing, delivery history, and team
+context. It is intentionally separate from the employee/task completion-time
+model and must not be interpreted as an employee rating. Retrain it with:
+
+```powershell
+.venv\Scripts\python.exe models/train_risk_model.py
+```
+
+The API exposes `POST /api/v1/model/risk/predict` and
+`GET /api/v1/model/risk/evaluation` for this signal.
+
 To evaluate predictions on observed work, edit a task after it is completed and
 enter its `Actual Hours`. The Analytics page then compares model MAE with the
 original estimate MAE using only tasks that have both a recorded prediction and

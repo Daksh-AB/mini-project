@@ -98,6 +98,22 @@ class PredictionCreate(BaseModel):
     save: bool = True
 
 
+class ProjectRiskPrediction(BaseModel):
+    Team_Size: float = Field(default=10, ge=0)
+    Estimated_Timeline_Months: float = Field(default=12, ge=0)
+    Complexity_Score: float = Field(default=5, ge=0)
+    External_Dependencies_Count: float = Field(default=2, ge=0)
+    Change_Request_Frequency: float = Field(default=1, ge=0)
+    Team_Turnover_Rate: float = Field(default=0.2, ge=0)
+    Previous_Delivery_Success_Rate: float = Field(default=0.8, ge=0, le=1)
+    Current_Phase_Duration_Months: float = Field(default=3, ge=0)
+    Resource_Contention_Level: str = Field(default="Medium", max_length=40)
+    Project_Type: str = Field(default="IT", max_length=80)
+    Methodology_Used: str = Field(default="Agile", max_length=80)
+    Priority_Level: str = Field(default="Medium", max_length=40)
+    Team_Experience_Level: str = Field(default="Mixed", max_length=40)
+
+
 class UserCreate(BaseModel):
     username: str = Field(min_length=1, max_length=32)
     password: str = Field(min_length=8, max_length=256)
