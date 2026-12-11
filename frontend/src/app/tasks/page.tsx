@@ -8,10 +8,12 @@ import { apiFetch, type Identity, type RecordItem } from "@/lib/api";
 
 function TasksContent({ session }: { session: Identity }) {
   const [tasks, setTasks] = useState<RecordItem[]>([]);
+  const [projects, setProjects] = useState<RecordItem[]>([]);
   const [title, setTitle] = useState("");
   const [skills, setSkills] = useState("");
   const [hours, setHours] = useState("4");
   const [priority, setPriority] = useState("Medium");
+  const [projectId, setProjectId] = useState("");
   const [editingId, setEditingId] = useState<number | null>(null);
   const [editTitle, setEditTitle] = useState("");
   const [editSkills, setEditSkills] = useState("");
@@ -43,8 +45,8 @@ function TasksContent({ session }: { session: Identity }) {
 
   async function loadTasks() {
     try {
-      const data = await apiFetch<RecordItem[]>("/api/v1/tasks", session.access_token);
-      setTasks(data);
+      const [data, projectData] = await Promise.all([apiFetch<RecordItem[]>("/api/v1/tasks", session.access_token), apiFetch<RecordItem[]>("/api/v1/projects", session.access_token)]);
+      setTasks(data); setProjects(projectData);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load tasks");
     }
@@ -66,6 +68,7 @@ function TasksContent({ session }: { session: Identity }) {
           required_skills: skills,
           estimated_hours: Number(hours) || 1,
           priority,
+          project_id: projectId ? Number(projectId) : null,
         }),
       });
       setTitle("");
@@ -183,6 +186,10 @@ function TasksContent({ session }: { session: Identity }) {
               <option value="High">High</option>
               <option value="Critical">Critical</option>
             </select>
+          </div>
+          <div>
+            <label className="block text-xs text-slate-400 mb-1">Project</label>
+            <select value={projectId} onChange={(e) => setProjectId(e.target.value)} className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-sm text-white"><option value="">No project</option>{projects.map((project) => <option key={String(project.project_id)} value={String(project.project_id)}>{String(project.name)}</option>)}</select>
           </div>
           <button type="submit" className="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-sm font-semibold text-white cursor-pointer">
             Add Task

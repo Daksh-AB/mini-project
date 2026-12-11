@@ -59,7 +59,15 @@ class EmployeeCreate(BaseModel):
 class TeamCreate(BaseModel):
     name: str = Field(min_length=1, max_length=100)
     description: str = Field(default="", max_length=500)
+    skills: str = Field(default="", max_length=1000)
     image_url: str = Field(default="", max_length=2000)
+
+
+class ProjectCreate(BaseModel):
+    name: str = Field(min_length=1, max_length=160)
+    description: str = Field(default="", max_length=2000)
+    status: Literal["Planning", "Active", "On Hold", "Completed"] = "Planning"
+    team_id: int | None = Field(default=None, gt=0)
 
 
 class ImageUpdate(BaseModel):
@@ -77,6 +85,7 @@ class TaskCreate(BaseModel):
     priority: str = Field(default="Medium")
     estimated_hours: float = Field(gt=0)
     task_complexity: float = Field(default=3, ge=1, le=10)
+    project_id: int | None = Field(default=None, gt=0)
 
 
 class TaskStatusUpdate(BaseModel):

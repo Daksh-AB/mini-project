@@ -27,7 +27,7 @@ def team_detail(team_id: int, current_user: dict = Depends(require_user)) -> dic
 def add_team(payload: TeamCreate, current_user: dict = Depends(require_manager)) -> dict:
     del current_user
     try:
-        return records([create_team(payload.name, payload.description)])[0]
+        return records([create_team(payload.name, payload.description, payload.skills)])[0]
     except Exception as error:
         raise HTTPException(status_code=409, detail="Team name already exists") from error
 
@@ -37,7 +37,7 @@ def edit_team(team_id: int, payload: TeamCreate, current_user: dict = Depends(re
     del current_user
     try:
         current = get_team(team_id)
-        updated = update_team(team_id, payload.name, payload.description, payload.image_url or str(current["team"]["image_url"] or "")) if current else False
+        updated = update_team(team_id, payload.name, payload.description, payload.skills, payload.image_url or str(current["team"]["image_url"] or "")) if current else False
     except Exception as error:
         raise HTTPException(status_code=409, detail="Team name already exists") from error
     if not updated:

@@ -8,7 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from api.config import settings
-from api.routers import auth, employees, operations, system, tasks, teams
+from api.routers import auth, employees, operations, projects, system, tasks, teams
 from api.routers.auth import login
 from api.schemas import LoginRequest, LoginResponse
 from api.security import issue_token as _issue_token
@@ -67,6 +67,7 @@ app.include_router(system.router, prefix="/api/v1")
 app.include_router(auth.router, prefix="/api/v1")
 app.include_router(employees.router, prefix="/api/v1")
 app.include_router(teams.router, prefix="/api/v1")
+app.include_router(projects.router, prefix="/api/v1")
 app.include_router(tasks.router, prefix="/api/v1")
 app.include_router(operations.router, prefix="/api/v1")
 

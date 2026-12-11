@@ -10,7 +10,8 @@ def add_task(
     required_skills,
     priority,
     estimated_hours,
-    task_complexity=3
+    task_complexity=3,
+    project_id=None
 ):
 
     errors = validate_task(
@@ -28,16 +29,16 @@ def add_task(
             (
                 title, description, required_skills,
                 priority, estimated_hours, status,
-                task_complexity
+                task_complexity, project_id
             )
-            VALUES (?, ?, ?, ?, ?, 'Pending', ?)
+            VALUES (?, ?, ?, ?, ?, 'Pending', ?, ?)
         """, (
             title,
             description,
             required_skills,
             priority,
             estimated_hours,
-            task_complexity
+            task_complexity, project_id
         ))
 
         connection.commit()
@@ -56,14 +57,14 @@ def get_all_tasks():
     connection = get_connection()
     cursor = connection.cursor()
 
-    cursor.execute("SELECT * FROM tasks")
+    cursor.execute("SELECT tk.*, p.name AS project_name FROM tasks tk LEFT JOIN projects p ON p.project_id = tk.project_id ORDER BY tk.task_id DESC")
     tasks = cursor.fetchall()
 
     connection.close()
     return tasks
 
 
-def update_task(task_id, title, description, required_skills, priority, estimated_hours, task_complexity=3):
+def update_task(task_id, title, description, required_skills, priority, estimated_hours, task_complexity=3, project_id=None):
     errors = validate_task(title, required_skills, priority, estimated_hours, task_complexity)
     if errors:
         raise ValueError(" ".join(errors))
@@ -73,9 +74,9 @@ def update_task(task_id, title, description, required_skills, priority, estimate
         cursor.execute(
             """UPDATE tasks
                SET title = ?, description = ?, required_skills = ?, priority = ?,
-                   estimated_hours = ?, task_complexity = ?
+                   estimated_hours = ?, task_complexity = ?, project_id = ?
                WHERE task_id = ?""",
-            (title, description, required_skills, priority, estimated_hours, task_complexity, task_id),
+            (title, description, required_skills, priority, estimated_hours, task_complexity, project_id, task_id),
         )
         connection.commit()
         return cursor.rowcount > 0

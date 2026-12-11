@@ -25,7 +25,7 @@ def create_task(payload: TaskCreate, current_user: dict = Depends(require_manage
         raise HTTPException(status_code=422, detail=str(error)) from error
     connection = get_connection()
     try:
-        task = connection.execute("SELECT * FROM tasks ORDER BY task_id DESC LIMIT 1").fetchone()
+        task = connection.execute("SELECT tk.*, p.name AS project_name FROM tasks tk LEFT JOIN projects p ON p.project_id = tk.project_id WHERE tk.task_id = (SELECT MAX(task_id) FROM tasks)").fetchone()
         return records([task])[0]
     finally:
         connection.close()
@@ -38,7 +38,7 @@ def update_status(task_id: int, payload: TaskStatusUpdate, current_user: dict = 
         raise HTTPException(status_code=400, detail="Task status could not be updated.")
     connection = get_connection()
     try:
-        task = connection.execute("SELECT * FROM tasks WHERE task_id = ?", (task_id,)).fetchone()
+        task = connection.execute("SELECT tk.*, p.name AS project_name FROM tasks tk LEFT JOIN projects p ON p.project_id = tk.project_id WHERE tk.task_id = ?", (task_id,)).fetchone()
         if task is None:
             raise HTTPException(status_code=404, detail="Task not found.")
         return records([task])[0]
@@ -65,7 +65,7 @@ def edit_task(task_id: int, payload: TaskCreate, current_user: dict = Depends(re
         raise HTTPException(status_code=404, detail="Task not found.")
     connection = get_connection()
     try:
-        task = connection.execute("SELECT * FROM tasks WHERE task_id = ?", (task_id,)).fetchone()
+        task = connection.execute("SELECT tk.*, p.name AS project_name FROM tasks tk LEFT JOIN projects p ON p.project_id = tk.project_id WHERE tk.task_id = ?", (task_id,)).fetchone()
         return records([task])[0]
     finally:
         connection.close()

@@ -7,7 +7,7 @@ def list_teams():
     connection = get_connection()
     try:
         return connection.execute("""
-            SELECT t.team_id, t.name, t.description, t.image_url, t.created_at,
+            SELECT t.team_id, t.name, t.description, t.skills, t.image_url, t.created_at,
                    COUNT(DISTINCT e.employee_id) AS employee_count,
                    COALESCE(SUM(e.current_workload), 0) AS workload_hours,
                    COALESCE(SUM(e.max_capacity), 0) AS capacity_hours,
@@ -44,22 +44,22 @@ def get_team(team_id: int):
         connection.close()
 
 
-def create_team(name: str, description: str = ""):
+def create_team(name: str, description: str = "", skills: str = ""):
     connection = get_connection()
     try:
         cursor = connection.cursor()
-        cursor.execute("INSERT INTO teams (name, description, image_url) VALUES (?, ?, ?)", (name.strip(), description.strip(), ""))
+        cursor.execute("INSERT INTO teams (name, description, skills, image_url) VALUES (?, ?, ?, ?)", (name.strip(), description.strip(), skills.strip(), ""))
         connection.commit()
         return connection.execute("SELECT * FROM teams WHERE team_id = ?", (cursor.lastrowid,)).fetchone() if not getattr(connection, "is_postgres", False) else connection.execute("SELECT * FROM teams WHERE name = ?", (name.strip(),)).fetchone()
     finally:
         connection.close()
 
 
-def update_team(team_id: int, name: str, description: str = "", image_url: str = "") -> bool:
+def update_team(team_id: int, name: str, description: str = "", skills: str = "", image_url: str = "") -> bool:
     connection = get_connection()
     try:
         cursor = connection.cursor()
-        cursor.execute("UPDATE teams SET name = ?, description = ?, image_url = ? WHERE team_id = ?", (name.strip(), description.strip(), image_url, team_id))
+        cursor.execute("UPDATE teams SET name = ?, description = ?, skills = ?, image_url = ? WHERE team_id = ?", (name.strip(), description.strip(), skills.strip(), image_url, team_id))
         connection.commit()
         return cursor.rowcount > 0
     finally:
