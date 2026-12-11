@@ -14,6 +14,7 @@ export const API_BASE =
 
 const SESSION_KEY = "task-app-session";
 const GET_CACHE = new Map<string, { data: unknown; ts: number }>();
+const GET_INFLIGHT = new Map<string, Promise<unknown>>();
 const CACHE_TTL_MS = 30_000;
 
 export function getSavedSession(): Identity | null {
@@ -53,6 +54,8 @@ export async function apiFetch<T = unknown>(
     if (cached && Date.now() - cached.ts < CACHE_TTL_MS) {
       return cached.data as T;
     }
+    const inFlight = GET_INFLIGHT.get(cacheKey);
+    if (inFlight) return inFlight as Promise<T>;
   } else {
     GET_CACHE.clear();
   }
@@ -65,30 +68,35 @@ export async function apiFetch<T = unknown>(
     headers.set("Content-Type", "application/json");
   }
 
-  const response = await fetch(`${API_BASE}${path}`, {
-    ...options,
-    headers,
-  });
+  const request = (async () => {
+    const response = await fetch(`${API_BASE}${path}`, {
+      ...options,
+      headers,
+    });
 
-  if (response.status === 401) {
-    clearSession();
-    throw new Error("UNAUTHORIZED");
-  }
-
-  if (!response.ok) {
-    let detail = `Request failed (${response.status})`;
-    try {
-      const errBody = await response.json();
-      if (errBody?.detail) detail = String(errBody.detail);
-    } catch {
-      // ignore json parse error
+    if (response.status === 401) {
+      clearSession();
+      throw new Error("UNAUTHORIZED");
     }
-    throw new Error(detail);
-  }
 
-  const data = (await response.json()) as T;
+    if (!response.ok) {
+      let detail = `Request failed (${response.status})`;
+      try {
+        const errBody = await response.json();
+        if (errBody?.detail) detail = String(errBody.detail);
+      } catch {
+        // ignore json parse error
+      }
+      throw new Error(detail);
+    }
+
+    const data = (await response.json()) as T;
+    if (method === "GET") GET_CACHE.set(cacheKey, { data, ts: Date.now() });
+    return data;
+  })();
   if (method === "GET") {
-    GET_CACHE.set(cacheKey, { data, ts: Date.now() });
+    GET_INFLIGHT.set(cacheKey, request);
+    request.finally(() => GET_INFLIGHT.delete(cacheKey)).catch(() => undefined);
   }
-  return data;
+  return request;
 }

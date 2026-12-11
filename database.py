@@ -45,8 +45,10 @@ class _PostgresCursor:
 class _PostgresConnection:
     is_postgres = True
 
-    def __init__(self, connection):
+    def __init__(self, connection, pool=None):
         self._connection = connection
+        self._pool = pool
+        self._closed = False
         self.row_factory = None
 
     def execute(self, sql, params=()):
@@ -63,14 +65,23 @@ class _PostgresConnection:
         self._connection.rollback()
 
     def close(self):
-        self._connection.close()
+        if self._closed:
+            return
+        self._closed = True
+        if self._pool is not None:
+            self._pool.putconn(self._connection)
+        else:
+            self._connection.close()
 
 BASE_DIR = Path(__file__).resolve().parent
 DB_PATH = BASE_DIR / "task_allocation.db"
 SCHEMA_VERSION = 4
+_POSTGRES_POOL = None
+_POSTGRES_POOL_URL = None
 
 
 def get_connection():
+    global _POSTGRES_POOL, _POSTGRES_POOL_URL
     database_url = os.getenv("DATABASE_URL")
     if database_url:
         try:
@@ -80,14 +91,23 @@ def get_connection():
                 "DATABASE_URL is set, but psycopg is not installed. "
                 "Install dependencies from requirements.txt."
             ) from error
-        return _PostgresConnection(psycopg.connect(database_url))
+        try:
+            from psycopg_pool import ConnectionPool
+            if _POSTGRES_POOL is None or _POSTGRES_POOL_URL != database_url:
+                if _POSTGRES_POOL is not None:
+                    _POSTGRES_POOL.close()
+                _POSTGRES_POOL = ConnectionPool(database_url, min_size=1, max_size=8, timeout=10)
+                _POSTGRES_POOL_URL = database_url
+            return _PostgresConnection(_POSTGRES_POOL.getconn(), _POSTGRES_POOL)
+        except ImportError:
+            # Local/test environments may only install psycopg itself.
+            return _PostgresConnection(psycopg.connect(database_url))
 
     database_path = get_database_path()
     database_path.parent.mkdir(parents=True, exist_ok=True)
     connection = sqlite3.connect(database_path, timeout=30)
     connection.row_factory = sqlite3.Row
     connection.execute("PRAGMA foreign_keys = ON")
-    connection.execute("PRAGMA journal_mode = WAL")
     return connection
 
 
@@ -112,6 +132,10 @@ def add_column_if_missing(cursor, table, column, definition):
 def init_db():
 
     connection = get_connection()
+    # WAL is a database-level setting; applying it once at startup avoids a
+    # journal-mode negotiation on every API request.
+    if not getattr(connection, "is_postgres", False):
+        connection.execute("PRAGMA journal_mode = WAL")
     cursor = connection.cursor()
     if getattr(connection, "is_postgres", False):
         _init_postgres(connection, cursor)
