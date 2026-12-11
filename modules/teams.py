@@ -7,7 +7,7 @@ def list_teams():
     connection = get_connection()
     try:
         return connection.execute("""
-            SELECT t.team_id, t.name, t.description, t.created_at,
+            SELECT t.team_id, t.name, t.description, t.image_url, t.created_at,
                    COUNT(DISTINCT e.employee_id) AS employee_count,
                    COALESCE(SUM(e.current_workload), 0) AS workload_hours,
                    COALESCE(SUM(e.max_capacity), 0) AS capacity_hours,
@@ -15,7 +15,7 @@ def list_teams():
             FROM teams t
             LEFT JOIN employees e ON e.team_id = t.team_id
             LEFT JOIN assignments a ON a.employee_id = e.employee_id
-            GROUP BY t.team_id, t.name, t.description, t.created_at
+            GROUP BY t.team_id, t.name, t.description, t.image_url, t.created_at
             ORDER BY t.name
         """).fetchall()
     finally:
@@ -48,18 +48,18 @@ def create_team(name: str, description: str = ""):
     connection = get_connection()
     try:
         cursor = connection.cursor()
-        cursor.execute("INSERT INTO teams (name, description) VALUES (?, ?)", (name.strip(), description.strip()))
+        cursor.execute("INSERT INTO teams (name, description, image_url) VALUES (?, ?, ?)", (name.strip(), description.strip(), ""))
         connection.commit()
         return connection.execute("SELECT * FROM teams WHERE team_id = ?", (cursor.lastrowid,)).fetchone() if not getattr(connection, "is_postgres", False) else connection.execute("SELECT * FROM teams WHERE name = ?", (name.strip(),)).fetchone()
     finally:
         connection.close()
 
 
-def update_team(team_id: int, name: str, description: str = "") -> bool:
+def update_team(team_id: int, name: str, description: str = "", image_url: str = "") -> bool:
     connection = get_connection()
     try:
         cursor = connection.cursor()
-        cursor.execute("UPDATE teams SET name = ?, description = ? WHERE team_id = ?", (name.strip(), description.strip(), team_id))
+        cursor.execute("UPDATE teams SET name = ?, description = ?, image_url = ? WHERE team_id = ?", (name.strip(), description.strip(), image_url, team_id))
         connection.commit()
         return cursor.rowcount > 0
     finally:
@@ -97,6 +97,17 @@ def remove_member_team(team_id: int, employee_id: int) -> bool:
     try:
         cursor = connection.cursor()
         cursor.execute("UPDATE employees SET team_id = NULL WHERE team_id = ? AND employee_id = ?", (team_id, employee_id))
+        connection.commit()
+        return cursor.rowcount > 0
+    finally:
+        connection.close()
+
+
+def set_team_image(team_id: int, image_url: str) -> bool:
+    connection = get_connection()
+    try:
+        cursor = connection.cursor()
+        cursor.execute("UPDATE teams SET image_url = ? WHERE team_id = ?", (image_url, team_id))
         connection.commit()
         return cursor.rowcount > 0
     finally:

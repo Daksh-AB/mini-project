@@ -1,9 +1,9 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 
-from api.schemas import TeamCreate, TeamMemberUpdate
+from api.schemas import ImageUpdate, TeamCreate, TeamMemberUpdate
 from api.security import require_manager, require_user
 from api.serializers import records
-from modules.teams import create_team, delete_team, get_team, list_teams, remove_member_team, set_member_team, update_team
+from modules.teams import create_team, delete_team, get_team, list_teams, remove_member_team, set_member_team, set_team_image, update_team
 
 router = APIRouter(prefix="/teams", tags=["teams"])
 
@@ -36,7 +36,8 @@ def add_team(payload: TeamCreate, current_user: dict = Depends(require_manager))
 def edit_team(team_id: int, payload: TeamCreate, current_user: dict = Depends(require_manager)) -> dict:
     del current_user
     try:
-        updated = update_team(team_id, payload.name, payload.description)
+        current = get_team(team_id)
+        updated = update_team(team_id, payload.name, payload.description, payload.image_url or str(current["team"]["image_url"] or "")) if current else False
     except Exception as error:
         raise HTTPException(status_code=409, detail="Team name already exists") from error
     if not updated:
@@ -68,3 +69,11 @@ def remove_member(team_id: int, employee_id: int, current_user: dict = Depends(r
     if not remove_member_team(team_id, employee_id):
         raise HTTPException(status_code=404, detail="Team member not found")
     return {"success": True, "employee_id": employee_id}
+
+
+@router.patch("/{team_id}/image")
+def change_team_image(team_id: int, payload: ImageUpdate, current_user: dict = Depends(require_manager)) -> dict:
+    del current_user
+    if not set_team_image(team_id, payload.image_url):
+        raise HTTPException(status_code=404, detail="Team not found")
+    return {"success": True, "team_id": team_id, "image_url": payload.image_url}

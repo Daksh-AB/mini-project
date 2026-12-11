@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 
-from api.schemas import EmployeeCreate
+from api.schemas import EmployeeCreate, ImageUpdate
 from api.security import require_manager, require_user
 from api.serializers import records
 from database import get_connection
@@ -102,5 +102,20 @@ def edit_employee(employee_id: int, payload: EmployeeCreate, current_user: dict 
             connection.commit()
         employee = connection.execute("SELECT * FROM employees WHERE employee_id = ?", (employee_id,)).fetchone()
         return records([employee])[0]
+    finally:
+        connection.close()
+
+
+@router.patch("/{employee_id}/image")
+def change_employee_image(employee_id: int, payload: ImageUpdate, current_user: dict = Depends(require_manager)) -> dict:
+    del current_user
+    connection = get_connection()
+    try:
+        _ensure_email_column(connection)
+        updated = connection.execute("UPDATE employees SET profile_image_url = ? WHERE employee_id = ?", (payload.image_url, employee_id)).rowcount
+        connection.commit()
+        if not updated:
+            raise HTTPException(status_code=404, detail="Employee not found")
+        return {"success": True, "employee_id": employee_id, "image_url": payload.image_url}
     finally:
         connection.close()

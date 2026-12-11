@@ -58,6 +58,11 @@ class EmployeeCreate(BaseModel):
 class TeamCreate(BaseModel):
     name: str = Field(min_length=1, max_length=100)
     description: str = Field(default="", max_length=500)
+    image_url: str = Field(default="", max_length=2000)
+
+
+class ImageUpdate(BaseModel):
+    image_url: str = Field(default="", max_length=2_000_000)
 
 
 class TeamMemberUpdate(BaseModel):

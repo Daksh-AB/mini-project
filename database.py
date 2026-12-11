@@ -143,6 +143,7 @@ def init_db():
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         )
     """)
+    add_column_if_missing(cursor, "teams", "image_url", "TEXT DEFAULT ''")
 
     cursor.execute("""
         CREATE TABLE IF NOT EXISTS tasks (
@@ -235,6 +236,8 @@ def init_db():
         "REAL DEFAULT 1.0"
     )
     add_column_if_missing(cursor, "employees", "team_id", "INTEGER")
+    add_column_if_missing(cursor, "employees", "profile_image_url", "TEXT DEFAULT ''")
+    cursor.execute("CREATE TABLE IF NOT EXISTS teams (team_id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL UNIQUE, description TEXT DEFAULT '', image_url TEXT DEFAULT '', created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP)")
 
     add_column_if_missing(
         cursor, "tasks", "task_complexity",
@@ -294,6 +297,8 @@ def _init_postgres(connection, cursor):
     for statement in statements:
         cursor.execute(statement)
     cursor.execute("ALTER TABLE employees ADD COLUMN IF NOT EXISTS team_id INTEGER")
+    cursor.execute("ALTER TABLE employees ADD COLUMN IF NOT EXISTS profile_image_url TEXT DEFAULT ''")
+    cursor.execute("ALTER TABLE teams ADD COLUMN IF NOT EXISTS image_url TEXT DEFAULT ''")
     cursor.execute(
         """INSERT INTO schema_meta (id, version) VALUES (?, ?)
         ON CONFLICT(id) DO UPDATE SET version = EXCLUDED.version,
