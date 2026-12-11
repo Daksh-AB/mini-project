@@ -17,11 +17,23 @@ def list_employees(current_user: dict = Depends(require_user)) -> list[dict]:
 
 
 def _ensure_email_column(connection) -> None:
-    try:
+    """Add the optional email column without poisoning a PostgreSQL transaction."""
+    if getattr(connection, "is_postgres", False):
+        # IF NOT EXISTS makes this safe on every employee-create request,
+        # including after the first request already added the column.
+        connection.execute(
+            "ALTER TABLE employees ADD COLUMN IF NOT EXISTS email TEXT DEFAULT ''"
+        )
+        connection.commit()
+        return
+
+    # SQLite does not expose a portable information-schema query, so inspect
+    # the table first and only run ALTER TABLE when the column is absent.
+    columns = connection.execute("PRAGMA table_info(employees)").fetchall()
+    names = {row[1] if not isinstance(row, dict) else row["name"] for row in columns}
+    if "email" not in names:
         connection.execute("ALTER TABLE employees ADD COLUMN email TEXT DEFAULT ''")
         connection.commit()
-    except Exception:
-        pass
 
 
 @router.post("", status_code=status.HTTP_201_CREATED)
