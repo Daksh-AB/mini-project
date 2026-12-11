@@ -107,3 +107,7 @@ class UserCreate(BaseModel):
     @classmethod
     def check_password_strength(cls, v: str) -> str:
         return _validate_strong_password(v)
+
+
+class OperationalDataReset(BaseModel):
+    confirmation: str = Field(min_length=1, max_length=64)

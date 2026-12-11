@@ -19,6 +19,7 @@ function UsersContent({ session }: { session: Identity }) {
   const [role, setRole] = useState<"viewer" | "manager">("viewer");
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
+  const [wipeConfirmation, setWipeConfirmation] = useState("");
 
   async function loadAll() {
     try {
@@ -69,6 +70,26 @@ function UsersContent({ session }: { session: Identity }) {
     }
   }
 
+  async function handleResetOperationalData() {
+    setError("");
+    setNotice("");
+    if (wipeConfirmation !== "RESET_BOARD") {
+      setError("Type RESET_BOARD exactly before clearing the board.");
+      return;
+    }
+    try {
+      const result = await apiFetch<{ deleted?: RecordItem }>("/api/v1/reset-operational-data", session.access_token, {
+        method: "POST",
+        body: JSON.stringify({ confirmation: wipeConfirmation }),
+      });
+      setWipeConfirmation("");
+      setNotice(`Board cleared. Deleted: ${JSON.stringify(result.deleted ?? {})}`);
+      await loadAll();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to clear board");
+    }
+  }
+
   return (
     <div className="space-y-6">
       {notice && <div className="p-3 rounded-lg bg-emerald-950/60 border border-emerald-800 text-xs text-emerald-200">{notice}</div>}
@@ -94,6 +115,17 @@ function UsersContent({ session }: { session: Identity }) {
           Create User
         </button>
       </form>
+
+      <section className="p-5 rounded-xl bg-red-950/20 border border-red-900/70 space-y-3">
+        <div>
+          <h3 className="text-sm font-semibold text-red-300">Clear operational board</h3>
+          <p className="text-xs text-red-200/70 mt-1">Deletes employees, tasks, assignments, disturbances, predictions, reports and audit history. Your manager login and database schema stay intact.</p>
+        </div>
+        <div className="flex flex-col sm:flex-row gap-2">
+          <input value={wipeConfirmation} onChange={(e) => setWipeConfirmation(e.target.value)} placeholder="Type RESET_BOARD" className="flex-1 px-3 py-2 rounded-lg bg-slate-950 border border-red-900 text-sm text-white" />
+          <button type="button" onClick={() => void handleResetOperationalData()} className="px-4 py-2 rounded-lg bg-red-700 hover:bg-red-600 text-sm font-semibold text-white cursor-pointer">Clear board</button>
+        </div>
+      </section>
 
       <div className="rounded-xl bg-slate-900 border border-slate-800 overflow-x-auto">
         <table className="w-full text-left text-sm">
