@@ -272,8 +272,8 @@ export default function AppShell({
             <kbd className="px-1.5 py-0.5 rounded bg-slate-800 text-[10px] text-slate-300">Ctrl+K</kbd>
           </button>
 
-          <nav className="flex md:flex-col gap-3 overflow-x-auto pb-2 md:pb-0">
-            {["Workspace", "Intelligence", "Administration"].map((section) => <div key={section} className="space-y-1">
+          <nav className="flex md:flex-col gap-3 overflow-x-hidden pb-2 md:pb-0">
+            {["Workspace", "Intelligence", "Administration"].map((section) => <div key={section} className="w-full flex flex-col gap-1">
               <p className="hidden md:block px-3 text-[10px] uppercase tracking-[0.18em] text-slate-500">{section}</p>
               {visibleNav.filter((item) => item.section === section).map((item) => {
               const active = pathname === item.href;
