@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import AppShell from "@/components/AppShell";
+import AvailabilityBadge from "@/components/AvailabilityBadge";
 import { apiFetch, type Identity, type RecordItem } from "@/lib/api";
 
 function DashboardContent({ session }: { session: Identity }) {
@@ -36,6 +37,10 @@ function DashboardContent({ session }: { session: Identity }) {
   const completedTasks = tasks.filter((t) => t.status === "Completed").length;
   const activeDisturbances = disturbances.filter((d) => d.status !== "Resolved").length;
   const atRiskTasks = tasks.filter((t) => t.status === "Delayed" || (t.status !== "Completed" && ["High", "Critical"].includes(String(t.priority))));
+  const availableEmployees = employees.filter((e) => String(e.availability ?? "Available") === "Available" && Number(e.current_workload ?? 0) < Number(e.max_capacity ?? 40)).length;
+  const overloadedEmployees = employees.length - availableEmployees;
+  const completionRate = tasks.length ? Math.round((completedTasks / tasks.length) * 100) : 0;
+  const teamUtilization = employees.length ? Math.round(employees.reduce((sum, e) => sum + Number(e.current_workload ?? 0) / (Number(e.max_capacity ?? 40) || 40), 0) / employees.length * 100) : 0;
 
   async function handleSimulateDisturbance() {
     if (employees.length === 0) return;
@@ -99,6 +104,14 @@ function DashboardContent({ session }: { session: Identity }) {
           <p className="text-xs text-slate-400">Active Disturbances</p>
           <p className="text-2xl font-bold text-amber-400 mt-1">{activeDisturbances}</p>
         </div>
+      </div>
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        {[{ label: "Available capacity", value: availableEmployees, detail: `${availableEmployees} of ${employees.length} assignable`, dot: "bg-emerald-400" }, { label: "Review required", value: overloadedEmployees, detail: "unavailable or at capacity", dot: "bg-red-400" }, { label: "Completion rate", value: `${completionRate}%`, detail: `${completedTasks} completed tasks`, dot: "bg-indigo-400" }, { label: "Team utilization", value: `${teamUtilization}%`, detail: "average capacity used", dot: "bg-cyan-400" }].map((metric) => (
+          <div key={metric.label} className="p-3 rounded-xl bg-slate-900/70 border border-slate-800/80">
+            <div className="flex items-center justify-between"><p className="text-[10px] uppercase tracking-wide text-slate-500">{metric.label}</p><span className={`h-2 w-2 rounded-full ${metric.dot}`} /></div>
+            <p className="text-xl font-bold text-white mt-2">{metric.value}</p><p className="text-[11px] text-slate-500 mt-0.5">{metric.detail}</p>
+          </div>
+        ))}
       </div>
 
       <div className="p-5 rounded-xl bg-slate-900 border border-slate-800 flex flex-wrap items-center justify-between gap-4">
@@ -179,9 +192,9 @@ function DashboardContent({ session }: { session: Identity }) {
               const pct = Math.min(100, Math.round((cur / max) * 100));
               const barColor = pct > 90 ? "bg-red-500" : pct > 70 ? "bg-amber-500" : "bg-emerald-500";
               return (
-                <div key={String(emp.employee_id ?? emp.id)} className="space-y-1">
+                  <div key={String(emp.employee_id ?? emp.id)} className="space-y-1">
                   <div className="flex justify-between text-xs">
-                    <span className="text-slate-300">{String(emp.name ?? emp.employee_id)}</span>
+                    <span className="inline-flex items-center gap-2 text-slate-300"><span className="truncate">{String(emp.name ?? emp.employee_id)}</span><AvailabilityBadge employee={emp} compact /></span>
                     <span className="text-slate-400">{cur}/{max}h ({pct}%)</span>
                   </div>
                   <div className="h-2 rounded-full bg-slate-800 overflow-hidden">

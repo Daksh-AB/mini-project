@@ -196,6 +196,23 @@ function EmployeesContent({ session }: { session: Identity }) {
           </tbody>
         </table>
       </div>
+      <section className="space-y-3">
+        <div className="flex items-end justify-between gap-3"><div><h3 className="text-sm font-semibold text-white">Capacity board</h3><p className="text-xs text-slate-500 mt-1">A quick operational view of who can safely receive more work.</p></div><span className="text-[10px] text-slate-500">Hover a flag for remaining hours</span></div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
+          {visibleEmployees.map((emp) => {
+            const current = Number(emp.current_workload ?? 0);
+            const capacity = Number(emp.max_capacity ?? 40) || 40;
+            const pct = Math.min(120, Math.round((current / capacity) * 100));
+            const bar = pct >= 100 ? "bg-red-500" : pct >= 85 ? "bg-amber-500" : "bg-emerald-500";
+            return <div key={`card-${String(emp.employee_id ?? emp.id)}`} className="rounded-xl bg-slate-900 border border-slate-800 p-4 hover:border-indigo-500/50 transition-colors">
+              <div className="flex items-start justify-between gap-2"><div><p className="text-sm font-semibold text-white">{String(emp.name ?? "Unnamed")}</p><p className="text-[11px] text-slate-500">Employee #{String(emp.employee_id ?? emp.id)}</p></div><AvailabilityBadge employee={emp} compact /></div>
+              <div className="mt-4 flex items-end justify-between text-xs"><span className="text-slate-400">Utilization</span><span className="font-semibold text-slate-200">{pct}%</span></div>
+              <div className="mt-1.5 h-2 rounded-full bg-slate-800 overflow-hidden"><div className={`h-full rounded-full ${bar} transition-all`} style={{ width: `${Math.min(100, pct)}%` }} /></div>
+              <div className="mt-2 flex justify-between text-[11px] text-slate-500"><span>{current.toFixed(1)}h assigned</span><span>{Math.max(0, capacity - current).toFixed(1)}h free</span></div>
+            </div>;
+          })}
+        </div>
+      </section>
     </div>
   );
 }
