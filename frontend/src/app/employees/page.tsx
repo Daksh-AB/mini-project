@@ -130,6 +130,7 @@ function EmployeesContent({ session }: { session: Identity }) {
             <tr>
               <th className="p-3">ID</th>
               <th className="p-3">Name</th>
+              <th className="p-3">Team</th>
               <th className="p-3">Email</th>
               <th className="p-3">Skills</th>
               <th className="p-3">Availability</th>
@@ -152,6 +153,7 @@ function EmployeesContent({ session }: { session: Identity }) {
                     )}
                   </td>
                   <td className="p-3 text-slate-400 text-xs">{String(emp.email ?? "-")}</td>
+                  <td className="p-3 text-slate-300">{String(emp.team_name ?? "Unassigned")}</td>
                   <td className="p-3 text-slate-300">
                     {isEditing ? (
                       <input value={editSkills} onChange={(e) => setEditSkills(e.target.value)} className="px-2 py-1 rounded bg-slate-950 border border-slate-700 text-sm text-white" />
@@ -192,7 +194,7 @@ function EmployeesContent({ session }: { session: Identity }) {
                 </tr>
               );
             })}
-            {visibleEmployees.length === 0 && <tr><td colSpan={isManager ? 6 : 5} className="p-8 text-center text-sm text-slate-500">No employees match this search.</td></tr>}
+            {visibleEmployees.length === 0 && <tr><td colSpan={isManager ? 7 : 6} className="p-8 text-center text-sm text-slate-500">No employees match this search.</td></tr>}
           </tbody>
         </table>
       </div>

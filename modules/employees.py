@@ -11,7 +11,8 @@ def add_employee(
     max_capacity=40,
     current_workload=0,
     experience_years=0,
-    historical_performance=1.0
+    historical_performance=1.0,
+    team_id=None
 ):
 
     errors = validate_employee(
@@ -29,9 +30,9 @@ def add_employee(
         (
             name, skills, availability, max_capacity,
             current_workload, experience_years,
-            historical_performance
+            historical_performance, team_id
         )
-        VALUES (?, ?, ?, ?, ?, ?, ?)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
     """, (
         name,
         skills,
@@ -39,7 +40,7 @@ def add_employee(
         max_capacity,
         current_workload,
         experience_years,
-        historical_performance
+        historical_performance, team_id
     ))
 
     connection.commit()
@@ -53,7 +54,7 @@ def get_all_employees():
     connection = get_connection()
     cursor = connection.cursor()
 
-    cursor.execute("SELECT * FROM employees")
+    cursor.execute("SELECT e.*, t.name AS team_name FROM employees e LEFT JOIN teams t ON t.team_id = e.team_id ORDER BY e.name")
 
     employees = cursor.fetchall()
 
@@ -94,6 +95,7 @@ def update_employee(
     current_workload,
     experience_years=0,
     historical_performance=1.0
+    ,team_id=None
 ):
 
     errors = validate_employee(
@@ -115,6 +117,7 @@ def update_employee(
             current_workload = ?,
             experience_years = ?,
             historical_performance = ?
+            ,team_id = ?
         WHERE employee_id = ?
     """, (
         name,
@@ -123,7 +126,7 @@ def update_employee(
         max_capacity,
         current_workload,
         experience_years,
-        historical_performance,
+        historical_performance, team_id,
         employee_id
     ))
 

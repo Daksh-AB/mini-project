@@ -8,6 +8,8 @@ import { apiFetch, type Identity, type RecordItem } from "@/lib/api";
 
 function AllocationContent({ session }: { session: Identity }) {
   const [tasks, setTasks] = useState<RecordItem[]>([]);
+  const [teams, setTeams] = useState<RecordItem[]>([]);
+  const [selectedTeamId, setSelectedTeamId] = useState("");
   const [selectedTaskId, setSelectedTaskId] = useState("");
   const [recommendations, setRecommendations] = useState<RecordItem[]>([]);
   const [capacityDropPct, setCapacityDropPct] = useState(0);
@@ -17,7 +19,8 @@ function AllocationContent({ session }: { session: Identity }) {
 
   async function loadTasks() {
     try {
-      const data = await apiFetch<RecordItem[]>("/api/v1/tasks", session.access_token);
+      const [data, teamData] = await Promise.all([apiFetch<RecordItem[]>("/api/v1/tasks", session.access_token), apiFetch<RecordItem[]>("/api/v1/teams", session.access_token)]);
+      setTeams(teamData);
       const pending = data.filter((t) => t.status === "Pending");
       setTasks(pending);
       if (pending.length > 0 && !selectedTaskId) {
@@ -38,9 +41,9 @@ function AllocationContent({ session }: { session: Identity }) {
       return;
     }
     apiFetch<RecordItem[]>(`/api/v1/allocation/recommendations/${selectedTaskId}`, session.access_token)
-      .then(setRecommendations)
+      .then((data) => setRecommendations(selectedTeamId ? data.filter((item) => String(item.team_id ?? "") === selectedTeamId) : data))
       .catch((err) => setError(err instanceof Error ? err.message : "Failed to load recommendations"));
-  }, [selectedTaskId, session.access_token]);
+  }, [selectedTaskId, selectedTeamId, session.access_token]);
 
   async function handleAssign(employeeId: number) {
     setError("");
@@ -100,6 +103,7 @@ function AllocationContent({ session }: { session: Identity }) {
             })}
           </select>
         </div>
+        <div><label className="block text-xs text-slate-400 mb-2">Limit to team</label><select value={selectedTeamId} onChange={(e) => setSelectedTeamId(e.target.value)} className="w-full md:w-64 px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-sm text-white"><option value="">All teams</option>{teams.map((team) => <option key={String(team.team_id)} value={String(team.team_id)}>{String(team.name)}</option>)}</select></div>
 
         <div className="flex flex-wrap items-center gap-4">
           <div className="w-48">

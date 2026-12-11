@@ -11,6 +11,7 @@ function DashboardContent({ session }: { session: Identity }) {
   const [employees, setEmployees] = useState<RecordItem[]>([]);
   const [tasks, setTasks] = useState<RecordItem[]>([]);
   const [disturbances, setDisturbances] = useState<RecordItem[]>([]);
+  const [teams, setTeams] = useState<RecordItem[]>([]);
   const [health, setHealth] = useState<{ database?: boolean; model?: boolean; ready?: boolean } | null>(null);
   const [simulating, setSimulating] = useState(false);
   const [simNotice, setSimNotice] = useState("");
@@ -21,12 +22,14 @@ function DashboardContent({ session }: { session: Identity }) {
       apiFetch<RecordItem[]>("/api/v1/employees", session.access_token),
       apiFetch<RecordItem[]>("/api/v1/tasks", session.access_token),
       apiFetch<RecordItem[]>("/api/v1/disturbances", session.access_token),
+      apiFetch<RecordItem[]>("/api/v1/teams", session.access_token),
       apiFetch<{ database?: boolean; model?: boolean; ready?: boolean }>("/api/v1/health", session.access_token).catch(() => null),
     ])
-      .then(([emps, tks, dists, hlth]) => {
+      .then(([emps, tks, dists, teamData, hlth]) => {
         setEmployees(emps);
         setTasks(tks);
         setDisturbances(dists);
+        setTeams(teamData);
         setHealth(hlth);
       })
       .catch((err) => setError(err instanceof Error ? err.message : "Failed to load dashboard"));
@@ -154,6 +157,8 @@ function DashboardContent({ session }: { session: Identity }) {
           <p className="text-xs text-slate-400 mt-1">Predict task completion time and inspect contributing factors.</p>
         </Link>
       </div>
+
+      {teams.length > 0 && <div className="p-5 rounded-xl bg-slate-900 border border-slate-800"><div className="flex items-center justify-between mb-3"><div><h3 className="text-sm font-semibold text-white">Team operations</h3><p className="text-xs text-slate-500 mt-1">Headcount, workload, and active tasks by team.</p></div><Link href="/teams" className="text-xs text-indigo-400 hover:underline">Manage teams →</Link></div><div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">{teams.map((team) => { const load = Number(team.workload_hours ?? 0); const cap = Number(team.capacity_hours ?? 0) || 1; return <div key={String(team.team_id)} className="p-3 rounded-lg bg-slate-950 border border-slate-800"><div className="flex justify-between text-xs"><span className="font-semibold text-white">{String(team.name)}</span><span className="text-indigo-300">{String(team.employee_count ?? 0)} people</span></div><div className="mt-2 h-2 rounded-full bg-slate-800 overflow-hidden"><div className={`h-full rounded-full ${load / cap >= 1 ? "bg-red-500" : load / cap >= .85 ? "bg-amber-500" : "bg-emerald-500"}`} style={{ width: `${Math.min(100, load / cap * 100)}%` }} /></div><div className="mt-2 flex justify-between text-[11px] text-slate-500"><span>{load.toFixed(1)} / {cap.toFixed(1)}h</span><span>{String(team.task_count ?? 0)} active tasks</span></div></div>; })}</div></div>}
 
       {employees.some((e) => (Number(e.current_workload ?? 0) / (Number(e.max_capacity ?? 40) || 40)) >= 0.85) && (
         <div className="p-5 rounded-xl bg-slate-900 border border-amber-500/40 shadow-lg shadow-slate-950/60">

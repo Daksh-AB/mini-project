@@ -52,6 +52,16 @@ class EmployeeCreate(BaseModel):
     experience_years: float = Field(default=0, ge=0)
     historical_performance: float = Field(default=1, ge=0)
     email: str = Field(default="", max_length=200)
+    team_id: int | None = Field(default=None, gt=0)
+
+
+class TeamCreate(BaseModel):
+    name: str = Field(min_length=1, max_length=100)
+    description: str = Field(default="", max_length=500)
+
+
+class TeamMemberUpdate(BaseModel):
+    employee_id: int = Field(gt=0)
 
 
 class TaskCreate(BaseModel):

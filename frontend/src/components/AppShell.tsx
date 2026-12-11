@@ -18,6 +18,7 @@ type NavItem = {
 const NAV_ITEMS: NavItem[] = [
   { href: "/dashboard", label: "Dashboard", section: "Workspace" },
   { href: "/employees", label: "Employees", section: "Workspace" },
+  { href: "/teams", label: "Teams", section: "Workspace" },
   { href: "/tasks", label: "Tasks", section: "Workspace" },
   { href: "/allocation", label: "Allocation", section: "Workspace" },
   { href: "/reallocation", label: "Reallocation", section: "Workspace", managerOnly: true },
