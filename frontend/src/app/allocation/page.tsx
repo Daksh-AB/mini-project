@@ -173,6 +173,13 @@ function AllocationContent({ session }: { session: Identity }) {
           </tbody>
         </table>
       </div>
+      <div className="p-5 rounded-xl bg-slate-900 border border-slate-800">
+        <div className="flex items-center justify-between mb-4"><div><h3 className="text-sm font-semibold text-white">Recommendation landscape</h3><p className="text-xs text-slate-500 mt-1">Scores combine skill fit, availability, workload, and task requirements.</p></div><span className="text-[10px] text-slate-500">What-if drop: {capacityDropPct}%</span></div>
+        <div className="space-y-3">
+          {recommendations.slice(0, 6).map((rec, index) => { const score = Math.max(0, Number(rec.score ?? 0) * (1 - capacityDropPct / 200)); const width = Math.min(100, score * 10); return <div key={`chart-${String(rec.employee_id ?? index)}`}><div className="flex justify-between text-xs mb-1"><span className="text-slate-300">{index + 1}. {String(rec.name ?? rec.employee_name ?? rec.employee_id)}</span><span className="text-indigo-300 font-semibold">{score.toFixed(2)}</span></div><div className="h-2 rounded-full bg-slate-800 overflow-hidden"><div className="h-full rounded-full bg-gradient-to-r from-indigo-500 to-cyan-400" style={{ width: `${width}%` }} /></div></div>; })}
+          {recommendations.length === 0 && <p className="text-xs text-slate-500">Choose a pending task to see the recommendation chart.</p>}
+        </div>
+      </div>
     </div>
   );
 }

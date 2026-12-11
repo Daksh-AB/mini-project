@@ -11,20 +11,21 @@ import { LANG_LABELS, NAV_TRANSLATIONS, type Lang } from "@/lib/i18n";
 type NavItem = {
   href: string;
   label: string;
+  section: "Workspace" | "Intelligence" | "Administration";
   managerOnly?: boolean;
 };
 
 const NAV_ITEMS: NavItem[] = [
-  { href: "/dashboard", label: "Dashboard" },
-  { href: "/employees", label: "Employees" },
-  { href: "/tasks", label: "Tasks" },
-  { href: "/allocation", label: "Allocation" },
-  { href: "/reallocation", label: "Reallocation", managerOnly: true },
-  { href: "/disturbances", label: "Disturbances" },
-  { href: "/predictions", label: "ML Predictions" },
-  { href: "/reports", label: "Reports" },
-  { href: "/analytics", label: "Analytics" },
-  { href: "/users", label: "Users & Audit", managerOnly: true },
+  { href: "/dashboard", label: "Dashboard", section: "Workspace" },
+  { href: "/employees", label: "Employees", section: "Workspace" },
+  { href: "/tasks", label: "Tasks", section: "Workspace" },
+  { href: "/allocation", label: "Allocation", section: "Workspace" },
+  { href: "/reallocation", label: "Reallocation", section: "Workspace", managerOnly: true },
+  { href: "/disturbances", label: "Disturbances", section: "Workspace" },
+  { href: "/predictions", label: "ML Predictions", section: "Intelligence" },
+  { href: "/reports", label: "Reports", section: "Intelligence" },
+  { href: "/analytics", label: "Analytics", section: "Intelligence" },
+  { href: "/users", label: "Users & Audit", section: "Administration", managerOnly: true },
 ];
 
 export default function AppShell({
@@ -271,8 +272,10 @@ export default function AppShell({
             <kbd className="px-1.5 py-0.5 rounded bg-slate-800 text-[10px] text-slate-300">Ctrl+K</kbd>
           </button>
 
-          <nav className="flex md:flex-col gap-1 overflow-x-auto pb-2 md:pb-0">
-            {visibleNav.map((item) => {
+          <nav className="flex md:flex-col gap-3 overflow-x-auto pb-2 md:pb-0">
+            {["Workspace", "Intelligence", "Administration"].map((section) => <div key={section} className="space-y-1">
+              <p className="hidden md:block px-3 text-[10px] uppercase tracking-[0.18em] text-slate-500">{section}</p>
+              {visibleNav.filter((item) => item.section === section).map((item) => {
               const active = pathname === item.href;
               const label = NAV_TRANSLATIONS[lang][item.href] ?? item.label;
               return (
@@ -290,7 +293,8 @@ export default function AppShell({
                   {label}
                 </Link>
               );
-            })}
+              })}
+            </div>)}
           </nav>
           {archOpen && (
         <div

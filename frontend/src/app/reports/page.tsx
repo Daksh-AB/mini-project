@@ -78,9 +78,10 @@ function ReportsContent({ session }: { session: Identity }) {
       {report && (
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           {Object.entries(report.summary).map(([key, val]) => (
-            <div key={key} className="p-4 rounded-xl bg-slate-900 border border-slate-800">
+            <div key={key} className="p-4 rounded-xl bg-slate-900 border border-slate-800 hover:border-indigo-500/50 transition-colors">
               <p className="text-xs text-slate-400">{key.replace(/_/g, " ")}</p>
               <p className="text-xl font-bold text-white mt-1">{val ?? 0}</p>
+              <div className="mt-3 h-1.5 rounded-full bg-slate-800 overflow-hidden"><div className="h-full rounded-full bg-indigo-500" style={{ width: `${Math.min(100, Math.max(6, Number(val ?? 0)))}%` }} /></div>
             </div>
           ))}
         </div>
