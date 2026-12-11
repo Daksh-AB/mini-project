@@ -174,7 +174,7 @@ export default function AppShell({
       }`}
     >
       <aside
-        className={`w-full md:w-64 border-b md:border-b-0 md:border-r p-4 flex flex-col justify-between shrink-0 ${
+        className={`w-full md:w-64 border-b md:border-b-0 md:border-r p-4 flex flex-col justify-between shrink-0 overflow-x-hidden ${
           lightMode ? "bg-white border-slate-200" : "bg-slate-900 border-slate-800"
         }`}
       >
@@ -272,7 +272,7 @@ export default function AppShell({
             <kbd className="px-1.5 py-0.5 rounded bg-slate-800 text-[10px] text-slate-300">Ctrl+K</kbd>
           </button>
 
-          <nav className="flex md:flex-col gap-3 overflow-x-hidden pb-2 md:pb-0">
+          <nav className="flex flex-col gap-2 overflow-hidden pb-0 w-full">
             {["Workspace", "Intelligence", "Administration"].map((section) => <div key={section} className="w-full flex flex-col gap-1">
               <p className="hidden md:block px-3 text-[10px] uppercase tracking-[0.18em] text-slate-500">{section}</p>
               {visibleNav.filter((item) => item.section === section).map((item) => {
@@ -282,7 +282,7 @@ export default function AppShell({
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`px-3 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-all duration-150 ${
+                  className={`block w-full px-3 py-1.5 rounded-lg text-sm font-medium truncate transition-all duration-150 ${
                     active
                       ? "bg-indigo-600 text-white shadow-md shadow-indigo-950/50"
                       : lightMode
