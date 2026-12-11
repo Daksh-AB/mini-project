@@ -328,7 +328,7 @@ function TasksContent({ session }: { session: Identity }) {
                       String(task.required_skills ?? "")
                     )}
                   </td>
-                  <td className="p-3 text-slate-300">{String(task.priority ?? "Medium")}</td>
+                  <td className="p-3"><span className={`px-2 py-0.5 rounded-full text-xs border ${task.priority === "Critical" ? "bg-red-950/60 text-red-300 border-red-800" : task.priority === "High" ? "bg-amber-950/60 text-amber-300 border-amber-800" : task.priority === "Low" ? "bg-slate-800 text-slate-400 border-slate-700" : "bg-indigo-950/60 text-indigo-300 border-indigo-800"}`}>{String(task.priority ?? "Medium")}</span></td>
                   <td className="p-3 text-slate-300">
                     {isEditing ? (
                       <input type="number" value={editHours} onChange={(e) => setEditHours(e.target.value)} className="w-20 px-2 py-1 rounded bg-slate-950 border border-slate-700 text-sm text-white" />

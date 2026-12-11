@@ -137,6 +137,7 @@ function ReallocationContent({ session }: { session: Identity }) {
           </tbody>
         </table>
       </div>
+      {replacements.length > 0 && <div className="p-5 rounded-xl bg-slate-900 border border-slate-800"><div className="flex items-center justify-between mb-4"><div><h3 className="text-sm font-semibold text-white">Replacement confidence</h3><p className="text-xs text-slate-500 mt-1">Higher scores indicate a better fit for the affected task.</p></div><span className="text-[10px] text-slate-500">Review the green flag before approving</span></div><div className="grid grid-cols-1 md:grid-cols-2 gap-4">{replacements.slice(0, 6).map((rep, index) => { const score = Number(rep.score ?? 0); const width = Math.min(100, Math.max(5, score * 10)); return <div key={`confidence-${String(rep.employee_id ?? index)}`} className="rounded-lg bg-slate-950 border border-slate-800 p-3"><div className="flex items-center justify-between text-xs"><span className="text-slate-200">{String(rep.name ?? rep.employee_name ?? rep.employee_id)}</span><span className="font-semibold text-indigo-300">{score.toFixed(2)}</span></div><div className="mt-2 h-2 rounded-full bg-slate-800 overflow-hidden"><div className="h-full rounded-full bg-gradient-to-r from-indigo-500 to-emerald-400" style={{ width: `${width}%` }} /></div></div>; })}</div></div>}
     </div>
   );
 }
