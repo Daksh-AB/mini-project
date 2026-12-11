@@ -12,7 +12,8 @@ def add_employee(
     current_workload=0,
     experience_years=0,
     historical_performance=1.0,
-    team_id=None
+    team_id=None,
+    registration_number=""
 ):
 
     errors = validate_employee(
@@ -30,9 +31,9 @@ def add_employee(
         (
             name, skills, availability, max_capacity,
             current_workload, experience_years,
-            historical_performance, team_id
+            historical_performance, team_id, registration_number
         )
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
     """, (
         name,
         skills,
@@ -40,7 +41,7 @@ def add_employee(
         max_capacity,
         current_workload,
         experience_years,
-        historical_performance, team_id
+        historical_performance, team_id, registration_number.strip()
     ))
 
     connection.commit()
@@ -94,8 +95,9 @@ def update_employee(
     max_capacity,
     current_workload,
     experience_years=0,
-    historical_performance=1.0
-    ,team_id=None
+    historical_performance=1.0,
+    team_id=None,
+    registration_number=""
 ):
 
     errors = validate_employee(
@@ -116,8 +118,8 @@ def update_employee(
             max_capacity = ?,
             current_workload = ?,
             experience_years = ?,
-            historical_performance = ?
-            ,team_id = ?
+            historical_performance = ?,
+            team_id = ?, registration_number = ?
         WHERE employee_id = ?
     """, (
         name,
@@ -126,7 +128,7 @@ def update_employee(
         max_capacity,
         current_workload,
         experience_years,
-        historical_performance, team_id,
+        historical_performance, team_id, registration_number.strip(),
         employee_id
     ))
 

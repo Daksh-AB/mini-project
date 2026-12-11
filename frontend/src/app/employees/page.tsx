@@ -12,10 +12,15 @@ function EmployeesContent({ session }: { session: Identity }) {
   const [name, setName] = useState("");
   const [skills, setSkills] = useState("");
   const [email, setEmail] = useState("");
+  const [registrationNumber, setRegistrationNumber] = useState("");
+  const [photoFile, setPhotoFile] = useState<File | null>(null);
   const [maxCapacity, setMaxCapacity] = useState("40");
   const [editingId, setEditingId] = useState<number | null>(null);
   const [editName, setEditName] = useState("");
   const [editSkills, setEditSkills] = useState("");
+  const [editEmail, setEditEmail] = useState("");
+  const [editRegistration, setEditRegistration] = useState("");
+  const [editPhotoFile, setEditPhotoFile] = useState<File | null>(null);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
@@ -38,18 +43,29 @@ function EmployeesContent({ session }: { session: Identity }) {
     setError("");
     setNotice("");
     try {
-      await apiFetch("/api/v1/employees", session.access_token, {
+      const created = await apiFetch<RecordItem>("/api/v1/employees", session.access_token, {
         method: "POST",
         body: JSON.stringify({
           name,
           skills,
           email,
+          registration_number: registrationNumber,
           max_capacity: Number(maxCapacity) || 40,
         }),
       });
+      if (photoFile && created.employee_id) {
+        const reader = new FileReader();
+        reader.onload = async () => {
+          await apiFetch(`/api/v1/employees/${created.employee_id}/image`, session.access_token, { method: "PATCH", body: JSON.stringify({ image_url: String(reader.result) }) });
+          await loadEmployees();
+        };
+        reader.readAsDataURL(photoFile);
+      }
       setName("");
       setSkills("");
       setEmail("");
+      setRegistrationNumber("");
+      setPhotoFile(null);
       setNotice("Employee added.");
       await loadEmployees();
     } catch (err) {
@@ -63,8 +79,13 @@ function EmployeesContent({ session }: { session: Identity }) {
     try {
       await apiFetch(`/api/v1/employees/${id}/details`, session.access_token, {
         method: "PUT",
-        body: JSON.stringify({ name: editName, skills: editSkills }),
+        body: JSON.stringify({ name: editName, skills: editSkills, email: editEmail, registration_number: editRegistration }),
       });
+      if (editPhotoFile) {
+        const reader = new FileReader();
+        reader.onload = async () => { await apiFetch(`/api/v1/employees/${id}/image`, session.access_token, { method: "PATCH", body: JSON.stringify({ image_url: String(reader.result) }) }); await loadEmployees(); };
+        reader.readAsDataURL(editPhotoFile);
+      }
       setEditingId(null);
       setNotice("Employee updated.");
       await loadEmployees();
@@ -89,7 +110,7 @@ function EmployeesContent({ session }: { session: Identity }) {
   const visibleEmployees = employees.filter((employee) => `${employee.name ?? ""} ${employee.skills ?? ""}`.toLowerCase().includes(search.toLowerCase()));
 
   function exportEmployees() {
-    const headers = ["employee_id", "name", "skills", "availability", "current_workload", "max_capacity"];
+    const headers = ["employee_id", "registration_number", "name", "email", "team_name", "skills", "availability", "current_workload", "max_capacity"];
     const csv = [headers.join(","), ...visibleEmployees.map((employee) => headers.map((key) => JSON.stringify(employee[key] ?? "")).join(","))].join("\n");
     const link = document.createElement("a"); link.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); link.download = "employees.csv"; link.click(); URL.revokeObjectURL(link.href);
   }
@@ -114,8 +135,16 @@ function EmployeesContent({ session }: { session: Identity }) {
             <input value={skills} onChange={(e) => setSkills(e.target.value)} required className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-sm text-white" />
           </div>
           <div>
+            <label className="block text-xs text-slate-400 mb-1">Registration no.</label>
+            <input value={registrationNumber} onChange={(e) => setRegistrationNumber(e.target.value)} placeholder="e.g. 1MV24IS038" className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-sm text-white" />
+          </div>
+          <div>
             <label className="block text-xs text-slate-400 mb-1">Max Capacity (hrs)</label>
             <input type="number" value={maxCapacity} onChange={(e) => setMaxCapacity(e.target.value)} className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-sm text-white" />
+          </div>
+          <div>
+            <label className="block text-xs text-slate-400 mb-1">Profile photo</label>
+            <input type="file" accept="image/*" onChange={(e) => setPhotoFile(e.target.files?.[0] ?? null)} className="w-full text-xs text-slate-400 file:mr-2 file:rounded file:border-0 file:bg-slate-800 file:px-2 file:py-1 file:text-xs file:text-white" />
           </div>
           <button type="submit" className="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-sm font-semibold text-white cursor-pointer">
             Add Employee
@@ -146,14 +175,18 @@ function EmployeesContent({ session }: { session: Identity }) {
                 <tr key={id || idx} className="hover:bg-slate-800/40 transition-colors">
                   <td className="p-3 text-slate-400 font-mono text-xs">#{idx + 1} (ID: {id})</td>
                   <td className="p-3 font-medium text-white">
+                    <div className="flex items-center gap-2">
+                    {emp.profile_image_url ? <img src={String(emp.profile_image_url)} alt="" className="h-8 w-8 rounded-full object-cover border border-slate-700" /> : <div className="h-8 w-8 rounded-full bg-indigo-900/60 grid place-items-center text-xs text-indigo-200">{String(emp.name ?? "?").slice(0, 1).toUpperCase()}</div>}
                     {isEditing ? (
-                      <input value={editName} onChange={(e) => setEditName(e.target.value)} className="px-2 py-1 rounded bg-slate-950 border border-slate-700 text-sm text-white" />
+                      <div className="space-y-1"><input value={editName} onChange={(e) => setEditName(e.target.value)} className="px-2 py-1 rounded bg-slate-950 border border-slate-700 text-sm text-white" /><input value={editRegistration} onChange={(e) => setEditRegistration(e.target.value)} placeholder="Registration no." className="px-2 py-1 rounded bg-slate-950 border border-slate-700 text-xs text-white" /></div>
                     ) : (
-                      <span className="inline-flex items-center gap-2">{String(emp.name ?? "")} <AvailabilityBadge employee={emp} compact /></span>
+                      <span><span className="inline-flex items-center gap-2">{String(emp.name ?? "")} <AvailabilityBadge employee={emp} compact /></span><span className="block text-[10px] text-indigo-300 font-mono">{String(emp.registration_number ?? `REG-${id}`)}</span></span>
                     )}
+                    </div>
+                    {isEditing && <input type="file" accept="image/*" onChange={(e) => setEditPhotoFile(e.target.files?.[0] ?? null)} className="mt-1 w-40 text-[10px] text-slate-500" />}
                   </td>
-                  <td className="p-3 text-slate-400 text-xs">{String(emp.email ?? "-")}</td>
                   <td className="p-3 text-slate-300">{String(emp.team_name ?? "Unassigned")}</td>
+                  <td className="p-3 text-slate-400 text-xs">{isEditing ? <input value={editEmail} onChange={(e) => setEditEmail(e.target.value)} className="px-2 py-1 rounded bg-slate-950 border border-slate-700 text-xs text-white" /> : String(emp.email ?? "-")}</td>
                   <td className="p-3 text-slate-300">
                     {isEditing ? (
                       <input value={editSkills} onChange={(e) => setEditSkills(e.target.value)} className="px-2 py-1 rounded bg-slate-950 border border-slate-700 text-sm text-white" />
@@ -179,6 +212,9 @@ function EmployeesContent({ session }: { session: Identity }) {
                               setEditingId(id);
                               setEditName(String(emp.name ?? ""));
                               setEditSkills(String(emp.skills ?? ""));
+                              setEditEmail(String(emp.email ?? ""));
+                              setEditRegistration(String(emp.registration_number ?? `REG-${id}`));
+                              setEditPhotoFile(null);
                             }}
                             className="text-xs text-indigo-400 hover:underline cursor-pointer"
                           >
@@ -194,7 +230,7 @@ function EmployeesContent({ session }: { session: Identity }) {
                 </tr>
               );
             })}
-            {visibleEmployees.length === 0 && <tr><td colSpan={isManager ? 7 : 6} className="p-8 text-center text-sm text-slate-500">No employees match this search.</td></tr>}
+            {visibleEmployees.length === 0 && <tr><td colSpan={isManager ? 8 : 7} className="p-8 text-center text-sm text-slate-500">No employees match this search.</td></tr>}
           </tbody>
         </table>
       </div>

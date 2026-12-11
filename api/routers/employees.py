@@ -24,6 +24,9 @@ def _ensure_email_column(connection) -> None:
         connection.execute(
             "ALTER TABLE employees ADD COLUMN IF NOT EXISTS email TEXT DEFAULT ''"
         )
+        connection.execute(
+            "ALTER TABLE employees ADD COLUMN IF NOT EXISTS registration_number TEXT DEFAULT ''"
+        )
         connection.commit()
         return
 
@@ -33,6 +36,8 @@ def _ensure_email_column(connection) -> None:
     names = {row[1] if not isinstance(row, dict) else row["name"] for row in columns}
     if "email" not in names:
         connection.execute("ALTER TABLE employees ADD COLUMN email TEXT DEFAULT ''")
+    if "registration_number" not in names:
+        connection.execute("ALTER TABLE employees ADD COLUMN registration_number TEXT DEFAULT ''")
         connection.commit()
 
 
@@ -41,17 +46,28 @@ def create_employee(payload: EmployeeCreate, current_user: dict = Depends(requir
     del current_user
     data = payload.model_dump()
     email = data.pop("email", "")
+    registration_number = data.pop("registration_number", "").strip()
+    if registration_number:
+        connection = get_connection()
+        try:
+            _ensure_email_column(connection)
+            duplicate = connection.execute("SELECT employee_id FROM employees WHERE registration_number = ?", (registration_number,)).fetchone()
+            if duplicate:
+                raise HTTPException(status_code=409, detail="Registration number is already assigned.")
+        finally:
+            connection.close()
     try:
-        add_employee(**data)
+        add_employee(**data, registration_number=registration_number)
     except ValueError as error:
         raise HTTPException(status_code=422, detail=str(error)) from error
     connection = get_connection()
     try:
         _ensure_email_column(connection)
         employee = connection.execute("SELECT * FROM employees ORDER BY employee_id DESC LIMIT 1").fetchone()
-        if email and employee:
+        if employee:
             emp_id = employee[0]
-            connection.execute("UPDATE employees SET email = ? WHERE employee_id = ?", (email, emp_id))
+            registration_number = registration_number or f"REG-{emp_id}"
+            connection.execute("UPDATE employees SET email = ?, registration_number = ? WHERE employee_id = ?", (email, registration_number, emp_id))
             connection.commit()
             employee = connection.execute("SELECT * FROM employees WHERE employee_id = ?", (emp_id,)).fetchone()
         return records([employee])[0]
@@ -88,8 +104,18 @@ def edit_employee(employee_id: int, payload: EmployeeCreate, current_user: dict 
     del current_user
     data = payload.model_dump()
     email = data.pop("email", "")
+    registration_number = data.pop("registration_number", "").strip()
+    if registration_number:
+        connection = get_connection()
+        try:
+            _ensure_email_column(connection)
+            duplicate = connection.execute("SELECT employee_id FROM employees WHERE registration_number = ? AND employee_id <> ?", (registration_number, employee_id)).fetchone()
+            if duplicate:
+                raise HTTPException(status_code=409, detail="Registration number is already assigned.")
+        finally:
+            connection.close()
     try:
-        updated = update_employee(employee_id, **data)
+        updated = update_employee(employee_id, **data, registration_number=registration_number or f"REG-{employee_id}")
     except ValueError as error:
         raise HTTPException(status_code=422, detail=str(error)) from error
     if not updated:
@@ -97,8 +123,8 @@ def edit_employee(employee_id: int, payload: EmployeeCreate, current_user: dict 
     connection = get_connection()
     try:
         _ensure_email_column(connection)
-        if email:
-            connection.execute("UPDATE employees SET email = ? WHERE employee_id = ?", (email, employee_id))
+        if email or registration_number:
+            connection.execute("UPDATE employees SET email = ?, registration_number = ? WHERE employee_id = ?", (email, registration_number or f"REG-{employee_id}", employee_id))
             connection.commit()
         employee = connection.execute("SELECT * FROM employees WHERE employee_id = ?", (employee_id,)).fetchone()
         return records([employee])[0]
