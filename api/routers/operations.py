@@ -97,7 +97,9 @@ def auto_schedule(current_user: dict = Depends(require_manager)) -> dict:
 
     results = []
     assigned_count = 0
-    for task_id, title in pending_tasks:
+    for pending_task in pending_tasks:
+        task_id = pending_task["task_id"]
+        title = pending_task["title"]
         recs = get_recommendations(task_id)
         if not recs:
             results.append({"task_id": task_id, "title": title, "assigned": False, "reason": "No recommendations"})

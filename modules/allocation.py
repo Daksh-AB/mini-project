@@ -16,6 +16,8 @@ def score_candidate(employee, task, levels=None):
     return {
         "employee_id": employee_data["employee_id"],
         "name": employee_data["name"],
+        "team_id": employee_data.get("team_id"),
+        "team_name": employee_data.get("team_name"),
         "matching_skills": ", ".join(sorted(matched)),
         "remaining_capacity": float(employee_data["max_capacity"])
         - float(employee_data["current_workload"]),
@@ -24,6 +26,11 @@ def score_candidate(employee, task, levels=None):
         "experience_score": round(weighted["experience"], 2),
         "performance_score": round(weighted["performance"], 2),
         "total_score": round(breakdown["total"], 2),
+        # Stable aliases for the frontend and external API consumers.
+        "score": round(breakdown["total"], 2),
+        "skill_match": ", ".join(sorted(matched)),
+        "current_workload": float(employee_data["current_workload"]),
+        "max_capacity": float(employee_data["max_capacity"]),
     }
 
 
@@ -45,7 +52,14 @@ def get_recommendations(task_id):
 
     estimated_hours = task["estimated_hours"]
 
-    cursor.execute("SELECT * FROM employees")
+    try:
+        cursor.execute("SELECT e.*, t.name AS team_name FROM employees e LEFT JOIN teams t ON t.team_id = e.team_id")
+    except Exception as error:
+        # Keep the allocator usable for older/test schemas created before teams.
+        if "no such table" not in str(error).lower() and "does not exist" not in str(error).lower():
+            connection.close()
+            raise
+        cursor.execute("SELECT * FROM employees")
     employees = cursor.fetchall()
 
     try:
